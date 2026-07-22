@@ -22,14 +22,14 @@ return new class extends Migration
             $table->string('title', 190);
             $table->text('description')->nullable();
             $table->tinyInteger('weight')->default(1);
-            $table->enum('priority', ["normal","urgent","very_urgent"])->default('normal');
+            $table->enum('priority', ['normal', 'urgent', 'very_urgent'])->default('normal');
             $table->date('start_date')->nullable();
             $table->date('due_date')->nullable();
             $table->timestamp('reminder_at')->nullable();
             $table->boolean('reminder_sent')->default(false);
             $table->integer('position')->default(0);
             $table->timestamp('completed_at')->nullable();
-            $table->foreignId('completed_by')->nullable()->constrained('users', 'by');
+            $table->foreignId('completed_by')->nullable()->constrained('users');
             $table->foreignId('recurrence_id')->nullable()->constrained('task_recurrences');
             $table->index(['project_id', 'board_column_id', 'position']);
             $table->index(['workspace_id', 'due_date']);

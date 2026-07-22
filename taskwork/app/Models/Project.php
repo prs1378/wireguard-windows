@@ -53,7 +53,7 @@ class Project extends Model
         return $this->hasMany(Task::class);
     }
 
-    public function projectMembers(): HasMany
+    public function members(): HasMany
     {
         return $this->hasMany(ProjectMember::class);
     }

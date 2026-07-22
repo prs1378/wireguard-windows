@@ -50,4 +50,12 @@ class WorkspaceInvitation extends Model
     {
         return $this->belongsTo(User::class, 'created_by');
     }
+
+    /**
+     * Multi-use link: usable until revoked or expired.
+     */
+    public function isUsable(): bool
+    {
+        return $this->revoked_at === null && $this->expires_at->isFuture();
+    }
 }

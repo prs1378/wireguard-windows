@@ -15,7 +15,7 @@ class EmailVerificationTest extends TestCase
 
     public function test_email_verification_screen_can_be_rendered()
     {
-        $user = User::factory()->unverified()->create();
+        $user = $this->withWorkspace(User::factory()->unverified()->create());
 
         $response = $this->actingAs($user)->get('/verify-email');
 
@@ -24,7 +24,7 @@ class EmailVerificationTest extends TestCase
 
     public function test_email_can_be_verified()
     {
-        $user = User::factory()->unverified()->create();
+        $user = $this->withWorkspace(User::factory()->unverified()->create());
 
         Event::fake();
 
@@ -43,7 +43,7 @@ class EmailVerificationTest extends TestCase
 
     public function test_email_is_not_verified_with_invalid_hash()
     {
-        $user = User::factory()->unverified()->create();
+        $user = $this->withWorkspace(User::factory()->unverified()->create());
 
         $verificationUrl = URL::temporarySignedRoute(
             'verification.verify',

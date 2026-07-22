@@ -17,8 +17,8 @@ return new class extends Migration
             $table->id();
             $table->foreignId('workspace_id')->constrained();
             $table->string('token', 64)->unique();
-            $table->foreignId('created_by')->constrained('users', 'by');
-            $table->enum('role', ["admin","member"])->default('member');
+            $table->foreignId('created_by')->constrained('users');
+            $table->enum('role', ['admin', 'member'])->default('member');
             $table->timestamp('expires_at');
             $table->integer('uses_count')->default(0);
             $table->timestamp('revoked_at')->nullable();

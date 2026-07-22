@@ -24,6 +24,11 @@ class SetCurrentWorkspace
             return $next($request);
         }
 
+        // Presence heartbeat, throttled to one write per minute.
+        if ($user->last_seen_at === null || $user->last_seen_at->lt(now()->subMinute())) {
+            $user->forceFill(['last_seen_at' => now()])->saveQuietly();
+        }
+
         $workspace = null;
         $currentId = $request->session()->get('current_workspace_id');
 

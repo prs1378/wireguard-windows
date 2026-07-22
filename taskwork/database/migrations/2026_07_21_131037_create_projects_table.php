@@ -21,7 +21,7 @@ return new class extends Migration
             $table->string('avatar_text', 3);
             $table->text('description')->nullable();
             $table->boolean('is_archived')->default(false);
-            $table->foreignId('created_by')->constrained('users', 'by');
+            $table->foreignId('created_by')->constrained('users');
             $table->timestamps();
         });
 

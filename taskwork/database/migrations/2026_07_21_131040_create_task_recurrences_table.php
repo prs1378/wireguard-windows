@@ -22,13 +22,13 @@ return new class extends Migration
             $table->text('description')->nullable();
             $table->tinyInteger('weight')->default(1);
             $table->json('assignee_ids');
-            $table->enum('frequency', ["daily","weekly","monthly"]);
+            $table->enum('frequency', ['daily', 'weekly', 'monthly']);
             $table->time('time');
             $table->json('days_of_week')->nullable();
             $table->tinyInteger('day_of_month')->nullable();
             $table->date('next_run_at');
             $table->boolean('is_active')->default(true);
-            $table->foreignId('created_by')->constrained('users', 'by');
+            $table->foreignId('created_by')->constrained('users');
             $table->timestamps();
         });
 

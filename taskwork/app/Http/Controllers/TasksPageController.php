@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Resources\TaskResource;
+use App\Models\Project;
 use App\Models\Task;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -30,9 +31,23 @@ class TasksPageController extends Controller
                 ->orderBy('due_date')->orderByDesc('id')->get(),
         };
 
+        $projects = Project::query()
+            ->where('is_archived', false)
+            ->whereHas('members', fn ($q) => $q->where('user_id', $user->id))
+            ->with(['boardColumns' => fn ($q) => $q->orderBy('position')])
+            ->orderBy('name')
+            ->get()
+            ->map(fn ($p) => [
+                'id' => $p->id,
+                'name' => $p->name,
+                'color' => $p->color,
+                'default_column_id' => $p->boardColumns->firstWhere('is_default', true)?->id,
+            ]);
+
         return Inertia::render('tasks/Index', [
             'tab' => $tab,
             'tasks' => TaskResource::collection($tasks),
+            'projects' => $projects,
         ]);
     }
 }

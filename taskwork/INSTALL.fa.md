@@ -151,6 +151,31 @@ MEET_TURN_CREDENTIAL=secret
 - روی `localhost` بدون هیچ تنظیمی کار می‌کند؛ ولی روی سرور واقعی، مرورگرها Web Push را فقط روی **HTTPS** فعال می‌کنند — پس برای استفاده در شبکه/اینترنت باید دامنه + SSL داشته باشید.
 - در آیفون باید سایت با «Add to Home Screen» به صفحه اصلی اضافه شود تا اعلان بیاید (محدودیت iOS).
 
+## نصب روی سرور داخل ایران (بدون VPN)
+
+۱) **آینه (mirror) داکر ایرانی** — فایل `/etc/docker/daemon.json` را بسازید/ویرایش کنید:
+```json
+{
+  "registry-mirrors": [
+    "https://docker.arvancloud.ir",
+    "https://registry.docker.ir",
+    "https://focker.ir"
+  ]
+}
+```
+سپس: `systemctl restart docker`
+
+۲) build پروژه هیچ دانلودی از pecl ندارد (کلاینت ردیس predis است) و بقیه منابع (packagist، npm، alpine) معمولاً از ایران در دسترس‌اند. اگر composer کند بود، داخل `Dockerfile` قبل از `composer install` این خط را اضافه کنید:
+```dockerfile
+RUN composer config -g repos.packagist composer https://packagist.ir
+```
+و اگر npm کند بود، بعد از `WORKDIR /app` در مرحله assets:
+```dockerfile
+RUN npm config set registry https://registry.npmmirror.com
+```
+
+۳) بعد: `docker compose up -d --build`
+
 ## رفع اشکال
 
 **خطای `pull access denied for taskwork-app`**: یعنی Docker سعی کرده ایمیج برنامه را از اینترنت بگیرد؛ این ایمیج محلی ساخته می‌شود. در نسخه فعلی compose با `pull_policy: never` حل شده. اگر باز دیدید، اول بسازید بعد بالا بیاورید:

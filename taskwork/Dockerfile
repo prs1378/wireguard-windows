@@ -32,7 +32,10 @@ RUN npm run build
 ########## 3) Application runtime (php-fpm) ##########
 FROM php:8.4-fpm-alpine AS app
 COPY --from=mlocati/php-extension-installer /usr/bin/install-php-extensions /usr/local/bin/
-RUN install-php-extensions pdo_mysql bcmath pcntl zip opcache redis \
+# Only PHP-bundled extensions — no pecl downloads, so the build succeeds
+# from networks where pecl.php.net is unreachable (redis goes through the
+# pure-PHP predis client instead).
+RUN install-php-extensions pdo_mysql bcmath pcntl zip opcache \
     && apk add --no-cache bash mysql-client
 
 WORKDIR /var/www/html

@@ -4,6 +4,7 @@ namespace App\Actions\Tasks;
 
 use App\Models\Task;
 use App\Models\User;
+use App\Notifications\TaskCompletedByOther;
 use Illuminate\Auth\Access\AuthorizationException;
 
 class CompleteTask
@@ -21,6 +22,10 @@ class CompleteTask
             'completed_at' => now(),
             'completed_by' => $user->id,
         ])->save();
+
+        if ($task->creator_id !== $user->id && $task->creator !== null) {
+            $task->creator->notify(new TaskCompletedByOther($task, $user->name));
+        }
 
         return $task;
     }

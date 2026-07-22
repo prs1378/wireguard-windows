@@ -3,7 +3,9 @@
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\BoardColumnController;
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MessageController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectMemberController;
 use App\Http\Controllers\TaskController;
@@ -30,7 +32,9 @@ Route::middleware('auth')->group(function () {
     Route::post('workspaces', [WorkspaceController::class, 'store'])->name('workspaces.store');
     Route::post('workspaces/{workspace}/switch', [WorkspaceController::class, 'switch'])->name('workspaces.switch');
 
-    Route::get('dashboard', fn () => Inertia::render('Dashboard'))->name('dashboard');
+    Route::get('dashboard', DashboardController::class)->name('dashboard');
+    Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.readAll');
     Route::get('chat', [ChatController::class, 'index'])->name('chat.index');
     Route::post('chat/direct', [ChatController::class, 'openDirect'])->name('chat.direct');
     Route::post('chat/groups', [ChatController::class, 'storeGroup'])->name('chat.groups.store');

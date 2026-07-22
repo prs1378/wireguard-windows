@@ -11,8 +11,9 @@ import {
 import { faNum, safeRoute } from '@/lib/fa';
 import type { SharedData } from '@/types';
 import { Link, router, usePage } from '@inertiajs/vue3';
+import { getEcho } from '@/echo';
 import { Bell, Bookmark, HelpCircle, LogOut, MessageCircle, Search, Settings, Users } from 'lucide-vue-next';
-import { computed } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 
 const emit = defineEmits<{ (e: 'open-coworkers'): void }>();
 
@@ -26,6 +27,44 @@ const coworkers = computed(() => page.props.coworkers ?? []);
 const onlineCount = computed(() => coworkers.value.filter((c) => c.online).length);
 
 const chatBadge = computed(() => Number(page.props.unreadChats ?? 0));
+
+/* notifications */
+interface NotificationItem {
+    id: string;
+    kind: string;
+    title: string;
+    body: string;
+    task_id: number | null;
+    read: boolean;
+    time: string | null;
+}
+const notifications = ref<NotificationItem[]>([]);
+const unreadNotifications = ref(0);
+
+const fetchNotifications = async () => {
+    try {
+        const res = await fetch(route('notifications.index'), { headers: { Accept: 'application/json' } });
+        if (res.ok) {
+            const data = await res.json();
+            notifications.value = data.items ?? [];
+            unreadNotifications.value = data.unread ?? 0;
+        }
+    } catch {
+        /* offline — keep silent */
+    }
+};
+
+const markAllRead = () => {
+    router.post(route('notifications.readAll'), {}, { preserveScroll: true, onSuccess: fetchNotifications });
+};
+
+onMounted(() => {
+    fetchNotifications();
+    const echo = getEcho();
+    if (echo && user.value) {
+        echo.private(`user.${user.value.id}`).notification(() => fetchNotifications());
+    }
+});
 
 function switchWorkspace(id: number) {
     if (currentWorkspace.value?.id === id) {
@@ -136,13 +175,35 @@ function switchWorkspace(id: number) {
                     class="relative grid h-[34px] w-[34px] place-items-center rounded-[10px] text-[color:var(--slate-400)] hover:bg-white/10 hover:text-white"
                 >
                     <Bell class="h-[18px] w-[18px]" />
+                    <span
+                        v-if="unreadNotifications > 0"
+                        class="absolute start-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-[color:var(--danger-500)] px-1 text-[10px] font-bold text-white"
+                    >{{ faNum(unreadNotifications) }}</span>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" class="w-[min(330px,88vw)] overflow-hidden p-0">
                     <div class="flex items-center justify-between border-b border-[color:var(--border-subtle)] px-3.5 py-2.5">
                         <b class="text-[12.5px] text-[color:var(--text-strong)]">اعلان‌ها</b>
-                        <button type="button" class="text-[11px] font-bold text-[color:var(--text-link)]">خواندن همه</button>
+                        <button type="button" class="text-[11px] font-bold text-[color:var(--text-link)]" @click="markAllRead">خواندن همه</button>
                     </div>
-                    <div class="px-3.5 py-5 text-center text-xs text-[color:var(--text-muted)]">اعلان جدیدی ندارید</div>
+                    <div v-if="notifications.length === 0" class="px-3.5 py-5 text-center text-xs text-[color:var(--text-muted)]">اعلان جدیدی ندارید</div>
+                    <div v-else class="max-h-72 overflow-y-auto">
+                        <div
+                            v-for="n in notifications"
+                            :key="n.id"
+                            class="flex items-start gap-2 border-b border-[color:var(--border-subtle)] px-3.5 py-2.5"
+                            :class="{ 'bg-[color:var(--blue-50)]': !n.read }"
+                        >
+                            <span
+                                class="mt-1.5 h-2 w-2 flex-none rounded-full"
+                                :style="{ background: n.read ? 'var(--slate-200)' : 'var(--blue-500)' }"
+                            ></span>
+                            <span class="min-w-0 flex-1">
+                                <span class="block text-[11.5px] font-extrabold text-[color:var(--text-strong)]">{{ n.title }}</span>
+                                <span class="block truncate text-[10.5px] text-[color:var(--text-muted)]">{{ n.body }}</span>
+                                <span class="block text-[9.5px] text-[color:var(--slate-400)]">{{ n.time }}</span>
+                            </span>
+                        </div>
+                    </div>
                 </DropdownMenuContent>
             </DropdownMenu>
 

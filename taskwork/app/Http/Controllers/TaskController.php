@@ -10,6 +10,7 @@ use App\Http\Resources\TaskDetailResource;
 use App\Models\BoardColumn;
 use App\Models\Project;
 use App\Models\Task;
+use App\Notifications\TaskAssigned;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -51,6 +52,10 @@ class TaskController extends Controller
             // «مسؤول انجام: خودم» — creator is the default assignee.
             $assignees = collect($data['assignee_ids'] ?? [])->unique()->values();
             $task->assignees()->sync($assignees->isEmpty() ? [$user->id] : $assignees->all());
+
+            foreach ($task->assignees()->whereKeyNot($user->id)->get() as $assignee) {
+                $assignee->notify(new TaskAssigned($task, $user->name));
+            }
             $task->completers()->sync(collect($data['completer_ids'] ?? [])->unique()->all());
 
             foreach (array_values($data['checklist'] ?? []) as $position => $title) {

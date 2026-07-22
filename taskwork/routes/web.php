@@ -181,6 +181,7 @@ Route::middleware('auth')->group(function () {
                     'user_id' => $m->user_id,
                     'name' => $m->user->name,
                     'initials' => $m->user->initials(),
+                    'avatar_url' => $m->user->avatarUrl(),
                     'avatar_color' => $m->user->avatar_color,
                     'job_title' => $m->job_title,
                     'role' => $m->role,

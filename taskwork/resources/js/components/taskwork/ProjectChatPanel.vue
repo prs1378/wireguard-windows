@@ -286,7 +286,7 @@ const pollPct = (m: PanelMessage, votes: number) => Math.round((votes / Math.max
                         </a>
                         <div class="mt-0.5 text-end text-[9px] opacity-70">{{ m.time }}</div>
                     </div>
-                    <UserAvatar v-if="m.user && m.user.id !== me?.id" :initials="m.user.initials" :color="m.user.avatar_color" :size="22" />
+                    <UserAvatar v-if="m.user && m.user.id !== me?.id" :initials="m.user.initials" :src="m.user.avatar_url" :color="m.user.avatar_color" :size="22" />
                 </div>
             </template>
         </div>

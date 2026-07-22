@@ -73,7 +73,7 @@ const pct = (h: number) => Math.min(100, Math.max(0, ((h - DAY_START) / (DAY_END
             <p class="mb-3 text-[10.5px] text-[var(--text-muted)]">بازه‌ی ۸:۰۰ تا ۱۷:۰۰ امروز</p>
             <div class="flex flex-col gap-2">
                 <div v-for="m in presence" :key="m.name" class="flex items-center gap-2.5">
-                    <UserAvatar :initials="m.initials" :color="m.avatar_color" :online="m.online" :size="26" />
+                    <UserAvatar :initials="m.initials" :src="m.avatar_url" :color="m.avatar_color" :online="m.online" :size="26" />
                     <span class="w-32 flex-none truncate text-[11px] font-bold text-[var(--text-strong)]">{{ m.name }}</span>
                     <div class="relative h-3 flex-1 rounded-full bg-[var(--slate-50)]" dir="ltr">
                         <div

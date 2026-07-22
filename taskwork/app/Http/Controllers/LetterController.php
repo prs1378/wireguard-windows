@@ -34,13 +34,13 @@ class LetterController extends Controller
         $inbox = Letter::query()
             ->where('status', 'sent')
             ->whereHas('recipients', fn ($q) => $q->where('user_id', $user->id))
-            ->with(['fromUser:id,name', 'recipients.user:id,name'])
+            ->with(['fromUser:id,name', 'recipients.user:id,name,avatar,avatar_color'])
             ->latest('id')->get()
             ->map(fn ($l) => $brief($l, 'inbox'));
 
         $sent = Letter::query()
             ->where('from_user_id', $user->id)
-            ->with(['fromUser:id,name', 'recipients.user:id,name'])
+            ->with(['fromUser:id,name', 'recipients.user:id,name,avatar,avatar_color'])
             ->latest('id')->get()
             ->map(fn ($l) => $brief($l, 'sent'));
 

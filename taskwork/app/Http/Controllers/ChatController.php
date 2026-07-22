@@ -44,6 +44,7 @@ class ChatController extends Controller
                         ? ($other?->initials() ?? '')
                         : mb_substr($c->name ?? '', 0, 2),
                     'color' => $c->type === 'direct' ? $other?->avatar_color : ($c->color ?? '#2b90d9'),
+                    'avatar_url' => $c->type === 'direct' ? $other?->avatarUrl() : null,
                     'subtitle' => $c->type === 'direct'
                         ? $jobTitles[$other?->id] ?? null
                         : str($last?->body ?? '')->limit(35)->toString(),
@@ -106,6 +107,7 @@ class ChatController extends Controller
                     'color' => $conversation->type === 'direct'
                         ? $other?->avatar_color
                         : ($conversation->color ?? '#2b90d9'),
+                    'avatar_url' => $conversation->type === 'direct' ? $other?->avatarUrl() : null,
                     'participants_count' => $conversation->participants->count(),
                     'other_user_id' => $other?->id,
                     'project_id' => $conversation->project_id,
@@ -116,6 +118,7 @@ class ChatController extends Controller
                             'id' => $p->user->id,
                             'name' => $p->user->name,
                             'initials' => $p->user->initials(),
+                            'avatar_url' => $p->user->avatarUrl(),
                             'avatar_color' => $p->user->avatar_color,
                         ])->values(),
                     'pinned' => $conversation->pinned_message_id === null

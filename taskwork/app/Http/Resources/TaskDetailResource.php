@@ -2,13 +2,14 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Task;
 use App\Support\Jalali;
 use Illuminate\Http\Request;
 
 /**
  * Full task payload for the task modal (view/edit mode).
  *
- * @mixin \App\Models\Task
+ * @mixin Task
  */
 class TaskDetailResource extends TaskResource
 {
@@ -40,6 +41,7 @@ class TaskDetailResource extends TaskResource
                     'id' => $c->user->id,
                     'name' => $c->user->name,
                     'initials' => $c->user->initials(),
+                    'avatar_url' => $c->user->avatarUrl(),
                     'avatar_color' => $c->user->avatar_color,
                 ],
             ])),

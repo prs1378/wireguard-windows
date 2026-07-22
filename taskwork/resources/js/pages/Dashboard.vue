@@ -103,7 +103,7 @@ const CARDS = computed(() => [
                 <UserAvatar
                     v-for="c in coworkers"
                     :key="c.id"
-                    :initials="c.initials"
+                    :initials="c.initials" :src="c.avatar_url"
                     :color="c.avatar_color"
                     :online="c.online"
                     :size="30"

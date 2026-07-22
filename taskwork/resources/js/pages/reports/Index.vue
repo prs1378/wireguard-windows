@@ -55,7 +55,7 @@ const print = () => window.print();
                 <h2 class="mb-3 text-sm font-extrabold text-[var(--text-strong)]">عملکرد اعضا</h2>
                 <div class="flex flex-col gap-2.5">
                     <div v-for="m in members" :key="m.name" class="flex items-center gap-2.5">
-                        <UserAvatar :initials="m.initials" :color="m.avatar_color" :size="28" />
+                        <UserAvatar :initials="m.initials" :src="m.avatar_url" :color="m.avatar_color" :size="28" />
                         <div class="min-w-0 flex-1">
                             <div class="flex items-center justify-between text-[11px]">
                                 <b class="text-[var(--text-strong)]">{{ m.name }}</b>

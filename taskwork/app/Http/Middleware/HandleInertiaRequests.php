@@ -49,6 +49,7 @@ class HandleInertiaRequests extends Middleware
                     'avatar_url' => $user->avatar ? Storage::url($user->avatar) : null,
                     'avatar_color' => $user->avatar_color,
                     'initials' => $user->initials(),
+                    'avatar_url' => $user->avatarUrl(),
                     'prefs' => $user->notificationPrefs(),
                 ],
             ],
@@ -149,6 +150,7 @@ class HandleInertiaRequests extends Middleware
                 'avatar_color' => $member->user->avatar_color,
                 'avatar_url' => $member->user->avatar ? Storage::url($member->user->avatar) : null,
                 'initials' => $member->user->initials(),
+                'avatar_url' => $member->user->avatarUrl(),
                 'job_title' => $member->job_title,
                 'status_message' => $member->status_message,
                 'online' => $member->user->last_seen_at !== null

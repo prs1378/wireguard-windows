@@ -180,7 +180,7 @@ const FILTERS: { value: string; label: string }[] = [
                             class="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-start text-xs font-bold hover:bg-[var(--blue-50)]"
                             @click="addMember(c.id)"
                         >
-                            <UserAvatar :initials="c.initials" :color="c.avatar_color" :size="22" />
+                            <UserAvatar :initials="c.initials" :src="c.avatar_url" :color="c.avatar_color" :size="22" />
                             {{ c.name }}
                         </button>
                     </div>

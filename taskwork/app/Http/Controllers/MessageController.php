@@ -70,7 +70,7 @@ class MessageController extends Controller
             $title = $conversation->type === 'direct' ? 'گفتگوی خصوصی' : ($conversation->name ?? 'گفتگو');
 
             $conversation->participants()->where('user_id', '!=', $user->id)
-                ->with('user:id,name')->get()
+                ->with('user:id,name,avatar,avatar_color')->get()
                 ->pluck('user')->filter()
                 ->filter(fn ($u) => str_contains($message->body, '@'.$u->name))
                 ->each(fn ($u) => $u->notify(new MentionedInMessage($message, $user->name, $title)));

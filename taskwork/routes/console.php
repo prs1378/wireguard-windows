@@ -11,3 +11,4 @@ use Illuminate\Support\Facades\Schedule;
 
 Schedule::command('reminders:dispatch')->everyMinute();
 Schedule::command('recurrences:spawn')->dailyAt('00:10');
+Schedule::command('tasks:due-reminders')->dailyAt('09:00');

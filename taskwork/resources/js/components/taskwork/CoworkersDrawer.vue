@@ -44,7 +44,7 @@ const coworkers = computed(() => page.props.coworkers ?? []);
                             @click="openDirect(coworker.id)"
                         >
                             <UserAvatar
-                                :initials="coworker.initials"
+                                :initials="coworker.initials" :src="coworker.avatar_url"
                                 :color="coworker.avatar_color"
                                 :online="coworker.online"
                                 :size="28"

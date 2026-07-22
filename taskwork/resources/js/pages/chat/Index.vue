@@ -351,7 +351,7 @@ const submitGroup = () =>
                         :class="{ 'bg-[var(--blue-50)]': active?.id === c.id }"
                         @click="open(c.id)"
                     >
-                        <UserAvatar :initials="c.initials" :color="c.color" :size="36" />
+                        <UserAvatar :initials="c.initials" :src="c.avatar_url" :color="c.color" :size="36" />
                         <span class="min-w-0 flex-1">
                             <span class="flex items-center justify-between gap-1">
                                 <span class="truncate text-[12px] font-extrabold text-[var(--text-strong)]">{{ c.title }}</span>
@@ -393,7 +393,7 @@ const submitGroup = () =>
                         >
                             <ArrowRight class="h-4 w-4" />
                         </button>
-                        <UserAvatar :initials="active.initials" :color="active.color" :size="34" />
+                        <UserAvatar :initials="active.initials" :src="active.avatar_url" :color="active.color" :size="34" />
                         <div class="min-w-0 flex-1">
                             <div class="truncate text-[13px] font-extrabold text-[var(--text-strong)]">{{ active.title }}</div>
                             <div class="text-[10.5px] text-[var(--text-muted)]">
@@ -564,7 +564,7 @@ const submitGroup = () =>
                                         <span v-if="m.task_id" class="mt-0.5 text-[9.5px] font-black text-[var(--success-500)]">✓ وظیفه</span>
                                     </span>
                                 </div>
-                                <UserAvatar :initials="m.user?.initials" :color="m.user?.avatar_color" :size="24" />
+                                <UserAvatar :initials="m.user?.initials" :src="m.user?.avatar_url" :color="m.user?.avatar_color" :size="24" />
                             </div>
                         </template>
                     </div>
@@ -653,7 +653,7 @@ const submitGroup = () =>
                     <div class="mb-1.5 text-xs font-extrabold text-[var(--text-strong)]">اعضا ({{ faNum((active.participants ?? []).length) }})</div>
                     <div class="flex flex-col gap-1">
                         <div v-for="p in active.participants ?? []" :key="p.id" class="flex items-center gap-2 rounded-lg px-1 py-1">
-                            <UserAvatar :initials="p.initials" :color="p.avatar_color" :size="24" />
+                            <UserAvatar :initials="p.initials" :src="p.avatar_url" :color="p.avatar_color" :size="24" />
                             <span class="flex-1 text-xs font-bold text-[var(--text-body)]">
                                 {{ p.name }}
                                 <span v-if="p.id === active.created_by" class="text-[9.5px] text-[var(--text-muted)]">(سازنده گروه)</span>
@@ -679,7 +679,7 @@ const submitGroup = () =>
                             class="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-default)] px-2.5 py-1 text-[11px] font-bold hover:border-[var(--blue-400)]"
                             @click="addMember(c.id)"
                         >
-                            <UserAvatar :initials="c.initials" :color="c.avatar_color" :size="18" />
+                            <UserAvatar :initials="c.initials" :src="c.avatar_url" :color="c.avatar_color" :size="18" />
                             {{ c.name }} +
                         </button>
                     </div>
@@ -787,7 +787,7 @@ const submitGroup = () =>
                                 }"
                                 @click="toggleGroupMember(c.id)"
                             >
-                                <UserAvatar :initials="c.initials" :color="c.avatar_color" :size="18" />
+                                <UserAvatar :initials="c.initials" :src="c.avatar_url" :color="c.avatar_color" :size="18" />
                                 {{ c.name }}
                             </button>
                         </div>

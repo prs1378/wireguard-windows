@@ -54,6 +54,7 @@ class ProjectResource extends JsonResource
                 'role' => $m->role,
                 'name' => $m->user?->name,
                 'initials' => $m->user?->initials(),
+                'avatar_url' => $m->user?->avatarUrl(),
                 'avatar_color' => $m->user?->avatar_color,
             ])),
             'board_columns' => $this->whenLoaded('boardColumns', fn () => $this->boardColumns->map(fn ($c) => [

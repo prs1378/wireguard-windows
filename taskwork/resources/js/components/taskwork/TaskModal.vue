@@ -492,7 +492,7 @@ const isCreate = computed(() => props.taskId === null);
                                         : 'border-[var(--border-default)] text-[var(--text-body)] opacity-70 hover:opacity-100'"
                                     @click="toggleEditAssignee(c.id)"
                                 >
-                                    <UserAvatar :initials="c.initials" :color="c.avatar_color" :size="18" />
+                                    <UserAvatar :initials="c.initials" :src="c.avatar_url" :color="c.avatar_color" :size="18" />
                                     {{ c.name }}
                                 </button>
                             </div>
@@ -553,7 +553,7 @@ const isCreate = computed(() => props.taskId === null);
                                 <UserAvatar
                                     v-for="a in detail.assignees ?? []"
                                     :key="a.id"
-                                    :initials="a.initials"
+                                    :initials="a.initials" :src="a.avatar_url"
                                     :color="a.avatar_color"
                                     :size="26"
                                     class="-ms-1.5"
@@ -624,7 +624,7 @@ const isCreate = computed(() => props.taskId === null);
                             </div>
                             <ul class="flex flex-col gap-2.5">
                                 <li v-for="c in detail.comments ?? []" :key="c.id" class="flex gap-2" :class="{ 'ms-6': c.reply_to_id !== null }">
-                                    <UserAvatar :initials="c.user?.initials" :color="c.user?.avatar_color" :size="24" />
+                                    <UserAvatar :initials="c.user?.initials" :src="c.user?.avatar_url" :color="c.user?.avatar_color" :size="24" />
                                     <div class="min-w-0 flex-1 rounded-xl bg-[var(--slate-50)] px-3 py-2">
                                         <div class="flex items-center justify-between gap-2">
                                             <span class="text-[10.5px] font-extrabold text-[var(--blue-600)]">{{ c.user?.name }}</span>

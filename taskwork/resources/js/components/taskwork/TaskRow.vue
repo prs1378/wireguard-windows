@@ -136,7 +136,7 @@ const priorityChip = (): { label: string; bg: string; color: string } | null => 
             <UserAvatar
                 v-for="a in task.assignees ?? []"
                 :key="a.id"
-                :initials="a.initials"
+                :initials="a.initials" :src="a.avatar_url"
                 :color="a.avatar_color"
                 :size="24"
                 class="-ms-1.5 rounded-full border-2 border-white"

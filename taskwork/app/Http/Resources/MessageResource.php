@@ -58,6 +58,7 @@ class MessageResource extends JsonResource
                 'id' => $this->user->id,
                 'name' => $this->user->name,
                 'initials' => $this->user->initials(),
+                'avatar_url' => $this->user->avatarUrl(),
                 'avatar_color' => $this->user->avatar_color,
             ],
         ];

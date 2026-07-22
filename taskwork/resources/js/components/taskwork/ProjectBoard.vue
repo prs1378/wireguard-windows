@@ -195,7 +195,7 @@ const removeColumn = (id: number) => {
                                 <UserAvatar
                                     v-for="a in (t.assignees ?? []).slice(0, 3)"
                                     :key="a.id"
-                                    :initials="a.initials"
+                                    :initials="a.initials" :src="a.avatar_url"
                                     :color="a.avatar_color"
                                     :size="20"
                                     class="-ms-1"

@@ -85,7 +85,7 @@ class CustomerController extends Controller
         Gate::authorize('view', $customer);
         $user = $request->user();
 
-        $messages = $customer->customerMessages()->with(['user:id,name,avatar_color', 'task:id,title'])->get()
+        $messages = $customer->customerMessages()->with(['user:id,name,avatar,avatar_color', 'task:id,title'])->get()
             ->map(fn ($m) => [
                 'kind' => 'message',
                 'id' => 'm'.$m->id,
@@ -95,6 +95,7 @@ class CustomerController extends Controller
                     'id' => $m->user->id,
                     'name' => $m->user->name,
                     'initials' => $m->user->initials(),
+                    'avatar_url' => $m->user->avatarUrl(),
                     'avatar_color' => $m->user->avatar_color,
                 ],
                 'time' => Jalali::time($m->created_at),
@@ -103,7 +104,7 @@ class CustomerController extends Controller
                 'sort' => $m->created_at->timestamp,
             ]);
 
-        $activities = $customer->customerActivities()->with('user:id,name,avatar_color')->get()
+        $activities = $customer->customerActivities()->with('user:id,name,avatar,avatar_color')->get()
             ->map(fn ($a) => [
                 'kind' => 'activity',
                 'id' => 'a'.$a->id,
@@ -117,6 +118,7 @@ class CustomerController extends Controller
                     'id' => $a->user->id,
                     'name' => $a->user->name,
                     'initials' => $a->user->initials(),
+                    'avatar_url' => $a->user->avatarUrl(),
                     'avatar_color' => $a->user->avatar_color,
                 ],
                 'time' => Jalali::time($a->created_at),
@@ -159,6 +161,7 @@ class CustomerController extends Controller
                     'id' => $customer->owner->id,
                     'name' => $customer->owner->name,
                     'initials' => $customer->owner->initials(),
+                    'avatar_url' => $customer->owner->avatarUrl(),
                     'avatar_color' => $customer->owner->avatar_color,
                 ],
                 'access_ids' => $customer->users()->pluck('users.id'),

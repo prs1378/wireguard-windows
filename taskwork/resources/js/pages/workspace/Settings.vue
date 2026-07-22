@@ -113,7 +113,7 @@ const roleLabel: Record<WorkspaceRole, string> = { owner: 'مالک', admin: 'ا
 
                 <ul class="divide-y divide-[var(--border-subtle)]">
                     <li v-for="m in members" :key="m.id" class="flex flex-wrap items-center gap-3 py-3">
-                        <UserAvatar :initials="m.initials" :color="m.avatar_color" :size="36" />
+                        <UserAvatar :initials="m.initials" :src="m.avatar_url" :color="m.avatar_color" :size="36" />
 
                         <div class="min-w-0 flex-1">
                             <div class="text-sm font-bold text-[var(--text-strong)]">{{ m.name }}</div>

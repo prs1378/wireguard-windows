@@ -62,6 +62,7 @@ class TaskResource extends JsonResource
                 'id' => $u->id,
                 'name' => $u->name,
                 'initials' => $u->initials(),
+                'avatar_url' => $u->avatarUrl(),
                 'avatar_color' => $u->avatar_color,
             ])),
             'checklist_total' => $this->whenCounted('checklistItems'),

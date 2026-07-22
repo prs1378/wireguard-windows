@@ -91,9 +91,10 @@ onMounted(async () => {
     status.value = 'connecting';
 
     const iceServers: RTCIceServer[] = [{ urls: meet.value.stun_url }];
-    if (meet.value.turn_url) {
+    // MEET_TURN_URL may hold several comma-separated URLs (udp + tcp).
+    for (const url of (meet.value.turn_url ?? '').split(',').map((u) => u.trim()).filter(Boolean)) {
         iceServers.push({
-            urls: meet.value.turn_url,
+            urls: url,
             username: meet.value.turn_username ?? undefined,
             credential: meet.value.turn_credential ?? undefined,
         });
@@ -230,7 +231,7 @@ const setVideoRef = (el: unknown, stream: MediaStream) => {
             <div v-for="[pid, r] in remoteList" :key="pid" class="relative overflow-hidden rounded-2xl bg-black/60">
                 <video :ref="(el) => setVideoRef(el, r.stream)" autoplay playsinline class="h-full w-full object-cover" />
                 <span class="absolute bottom-2 start-2 flex items-center gap-1.5 rounded-full bg-black/60 px-2.5 py-0.5 text-[11px] font-bold">
-                    <UserAvatar :initials="r.member?.initials" :color="r.member?.avatar_color" :size="16" />
+                    <UserAvatar :initials="r.member?.initials" :src="r.member?.avatar_url" :color="r.member?.avatar_color" :size="16" />
                     {{ r.member?.name ?? '—' }}
                 </span>
             </div>

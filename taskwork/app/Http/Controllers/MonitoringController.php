@@ -39,6 +39,7 @@ class MonitoringController extends Controller
             ->map(fn ($m) => [
                 'name' => $m->user->name,
                 'initials' => $m->user->initials(),
+                'avatar_url' => $m->user->avatarUrl(),
                 'avatar_color' => $m->user->avatar_color,
                 'online' => $m->user->last_seen_at !== null && $m->user->last_seen_at->gt(now()->subMinutes(2)),
                 'last_seen' => Jalali::relative($m->user->last_seen_at),

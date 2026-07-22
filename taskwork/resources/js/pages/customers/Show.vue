@@ -307,7 +307,7 @@ const onTaskSaved = () => {
                             <div class="text-[13.5px] font-extrabold text-[var(--text-strong)]">{{ customer.last_contact ?? '—' }}</div>
                         </div>
                         <div v-if="customer.owner" class="flex items-center gap-2 rounded-xl bg-[var(--slate-50)] px-3 py-2">
-                            <UserAvatar :initials="customer.owner.initials" :color="customer.owner.avatar_color" :size="26" />
+                            <UserAvatar :initials="customer.owner.initials" :src="customer.owner.avatar_url" :color="customer.owner.avatar_color" :size="26" />
                             <div>
                                 <div class="text-[10.5px] font-bold text-[var(--text-muted)]">مسئول پرونده</div>
                                 <div class="text-xs font-extrabold text-[var(--text-strong)]">{{ customer.owner.name }}</div>
@@ -328,7 +328,7 @@ const onTaskSaved = () => {
                             <UserAvatar
                                 v-for="p in accessPeople"
                                 :key="p.id"
-                                :initials="p.initials"
+                                :initials="p.initials" :src="p.avatar_url"
                                 :color="p.avatar_color"
                                 :size="24"
                                 class="-ms-1.5 rounded-full border-2 border-white"
@@ -418,7 +418,7 @@ const onTaskSaved = () => {
                         <!-- call report card -->
                         <div v-if="item.kind === 'activity'" class="max-w-[88%] self-center w-full rounded-xl border border-[var(--border-subtle)] bg-white px-3.5 py-2.5 shadow-sm">
                             <div class="flex flex-wrap items-center gap-2">
-                                <UserAvatar :initials="item.user?.initials" :color="item.user?.avatar_color" :size="22" />
+                                <UserAvatar :initials="item.user?.initials" :src="item.user?.avatar_url" :color="item.user?.avatar_color" :size="22" />
                                 <b class="text-[11px] text-[var(--text-strong)]">{{ item.user?.name }}</b>
                                 <span class="rounded-full bg-[var(--blue-50)] px-2 py-px text-[9.5px] font-bold text-[var(--blue-600)]">{{ item.type_label }}</span>
                                 <span
@@ -452,7 +452,7 @@ const onTaskSaved = () => {
                                 <p class="whitespace-pre-line text-[12.5px] leading-6 text-[var(--text-body)]">{{ item.body }}</p>
                                 <div class="mt-0.5 text-end text-[9px] text-[var(--slate-400)]">{{ item.time }}</div>
                             </div>
-                            <UserAvatar :initials="item.user?.initials" :color="item.user?.avatar_color" :size="24" />
+                            <UserAvatar :initials="item.user?.initials" :src="item.user?.avatar_url" :color="item.user?.avatar_color" :size="24" />
                         </div>
                     </template>
                 </div>
@@ -656,7 +656,7 @@ const onTaskSaved = () => {
                                     : 'border-[var(--border-default)] opacity-60 hover:opacity-100'"
                                 @click="toggleAccess(c.id)"
                             >
-                                <UserAvatar :initials="c.initials" :color="c.avatar_color" :size="20" />
+                                <UserAvatar :initials="c.initials" :src="c.avatar_url" :color="c.avatar_color" :size="20" />
                                 {{ c.name }}
                                 <span v-if="editForm.access_ids.includes(c.id)" class="font-black text-[var(--blue-600)]">✓</span>
                             </button>

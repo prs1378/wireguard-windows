@@ -178,7 +178,7 @@ const printLetter = () => window.print();
                                 }"
                                 @click="toggleTo(c.id)"
                             >
-                                <UserAvatar :initials="c.initials" :color="c.avatar_color" :size="18" />
+                                <UserAvatar :initials="c.initials" :src="c.avatar_url" :color="c.avatar_color" :size="18" />
                                 {{ c.name }}
                             </button>
                         </div>

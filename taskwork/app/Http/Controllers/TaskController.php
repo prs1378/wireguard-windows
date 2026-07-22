@@ -130,7 +130,7 @@ class TaskController extends Controller
 
         $action->handle($task, $request->user());
 
-        return back();
+        return back()->with('success', 'وظیفه «'.$task->title.'» انجام شد ✓');
     }
 
     public function reopen(Request $request, Task $task, CompleteTask $action): RedirectResponse
@@ -139,7 +139,7 @@ class TaskController extends Controller
 
         $action->reopen($task, $request->user());
 
-        return back();
+        return back()->with('info', 'وظیفه دوباره باز شد.');
     }
 
     public function move(Request $request, Task $task, MoveTask $action): RedirectResponse
@@ -174,6 +174,6 @@ class TaskController extends Controller
 
         $task->delete();
 
-        return back();
+        return back()->with('success', 'وظیفه حذف شد.');
     }
 }

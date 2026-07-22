@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ProjectBoard from '@/components/taskwork/ProjectBoard.vue';
+import ProjectChatPanel from '@/components/taskwork/ProjectChatPanel.vue';
 import ProjectStatsPanel, { type ProjectStats } from '@/components/taskwork/ProjectStatsPanel.vue';
 import TaskGroups from '@/components/taskwork/TaskGroups.vue';
 import TaskModal from '@/components/taskwork/TaskModal.vue';
@@ -10,8 +11,9 @@ import { faNum } from '@/lib/fa';
 import type { SharedData } from '@/types';
 import type { ProjectData, TaskRowData } from '@/types/taskwork';
 import { Link, router, usePage } from '@inertiajs/vue3';
+import { getEcho } from '@/echo';
 import { ArrowRight, FolderOpen, Paperclip, Plus, Printer, UserPlus, Video } from 'lucide-vue-next';
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 
 const props = defineProps<{
     project: { data: ProjectData } | ProjectData;
@@ -29,6 +31,21 @@ const coworkers = computed(() => page.props.coworkers ?? []);
 
 type Tab = 'group' | 'tasks' | 'board';
 const tab = ref<Tab>('tasks');
+
+/* live board/list sync: any member's change refreshes everyone's view */
+let projectChannel: string | null = null;
+onMounted(() => {
+    const echo = getEcho();
+    if (!echo) return;
+    projectChannel = `project.${project.value.id}`;
+    echo.private(projectChannel).listen('TaskMoved', () => {
+        router.reload({ only: ['tasks', 'stats', 'project'] });
+    });
+});
+onBeforeUnmount(() => {
+    const echo = getEcho();
+    if (echo && projectChannel) echo.leave(projectChannel);
+});
 
 /* task modal */
 const modalOpen = ref(false);
@@ -93,10 +110,16 @@ const openFiles = async () => {
     }
 };
 
-/* «جلسه آنلاین» — ad-hoc Jitsi room per project */
+/* «جلسه آنلاین» — self-hosted PeerJS room when MEET_PEER_HOST is set,
+ * otherwise an ad-hoc public Jitsi room. */
 const meetOpen = ref(false);
 const meetCopied = ref(false);
-const meetUrl = computed(() => `https://meet.jit.si/taskwork-${project.value.id}-${encodeURIComponent(project.value.name.replace(/\s+/g, '-'))}`);
+const selfHostedMeet = computed(() => Boolean((page.props.meet as { peer_host?: string | null } | undefined)?.peer_host));
+const meetUrl = computed(() =>
+    selfHostedMeet.value
+        ? new URL(route('projects.meet', project.value.id), window.location.origin).href
+        : `https://meet.jit.si/taskwork-${project.value.id}-${encodeURIComponent(project.value.name.replace(/\s+/g, '-'))}`,
+);
 const copyMeetUrl = async () => {
     try {
         await navigator.clipboard.writeText(meetUrl.value);
@@ -220,19 +243,9 @@ const FILTERS: { value: string; label: string }[] = [
             </button>
         </div>
 
-        <!-- tab: گروه پروژه — chat (phase 3) + live stats panel -->
+        <!-- tab: گروه پروژه — embedded chat + live stats panel -->
         <div v-if="tab === 'group'" class="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            <div class="grid place-items-center rounded-2xl border border-[var(--border-subtle)] bg-white py-20 lg:col-span-2">
-                <div class="flex flex-col items-center gap-3 text-center">
-                    <p class="text-sm text-[var(--text-muted)]">گفتگوی گروهی این پروژه در بخش «گفتگو» در جریان است.</p>
-                    <Link
-                        :href="route('chat.index', { project: project.id })"
-                        class="rounded-full bg-[var(--blue-500)] px-5 py-2 text-xs font-bold text-white hover:bg-[var(--blue-600)]"
-                    >
-                        ورود به گروه پروژه
-                    </Link>
-                </div>
-            </div>
+            <ProjectChatPanel :project-id="project.id" class="lg:col-span-2" />
             <ProjectStatsPanel :stats="stats" />
         </div>
 

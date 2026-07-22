@@ -1,15 +1,28 @@
 <script setup lang="ts">
 import { NAV_ITEMS } from '@/components/taskwork/nav';
 import { isCurrentRoute, safeRoute } from '@/lib/fa';
-import { Link } from '@inertiajs/vue3';
+import type { SharedData } from '@/types';
+import { Link, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
+
+const page = usePage<SharedData>();
+
+/* «مدیریت میزکار» is owner-only (spec change): hide it from everyone else. */
+const items = computed(() => {
+    const role = (page.props.currentWorkspace as { role?: string } | null)?.role;
+
+    return NAV_ITEMS.filter((item) => item.routeName !== 'workspace.settings' || role === 'owner');
+});
+
+const firstSecondary = computed(() => items.value.find((i) => i.secondary)?.routeName);
 </script>
 
 <template>
     <nav
         class="sticky top-[52px] z-[35] hidden flex-none items-center gap-0.5 overflow-x-auto border-b border-[color:var(--border-subtle)] bg-white px-3.5 py-1 [scrollbar-width:none] min-[780px]:flex"
     >
-        <template v-for="item in NAV_ITEMS" :key="item.routeName">
-            <span v-if="item.secondary && item.routeName === 'workspace.settings'" class="ms-auto"></span>
+        <template v-for="item in items" :key="item.routeName">
+            <span v-if="item.routeName === firstSecondary" class="ms-auto"></span>
             <Link
                 :href="safeRoute(item.routeName)"
                 class="flex items-center gap-[7px] whitespace-nowrap rounded-[10px] px-3 py-[7px] text-[12.5px] font-semibold hover:bg-[color:var(--blue-50)]"

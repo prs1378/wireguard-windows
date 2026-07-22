@@ -41,7 +41,7 @@ class Message extends Model
             'reply_to_id' => 'integer',
             'task_id' => 'integer',
             'meta' => 'array',
-            'edited_at' => 'timestamp',
+            'edited_at' => 'datetime',
         ];
     }
 

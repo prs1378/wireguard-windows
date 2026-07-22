@@ -52,7 +52,7 @@ class ProjectController extends Controller
     {
         $project = $action->handle(app('workspace'), $request->user(), $request->validated());
 
-        return to_route('projects.show', $project);
+        return to_route('projects.show', $project)->with('success', 'پروژه «'.$project->name.'» ساخته شد.');
     }
 
     public function show(Request $request, Project $project): Response

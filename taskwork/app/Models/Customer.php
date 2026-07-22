@@ -51,7 +51,7 @@ class Customer extends Model
             'tags' => 'array',
             'contracts_value' => 'integer',
             'debt' => 'integer',
-            'last_contact_at' => 'timestamp',
+            'last_contact_at' => 'datetime',
         ];
     }
 

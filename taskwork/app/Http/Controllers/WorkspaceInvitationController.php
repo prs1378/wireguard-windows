@@ -22,7 +22,7 @@ class WorkspaceInvitationController extends Controller
         /** @var Workspace $workspace */
         $workspace = app('workspace');
 
-        Gate::authorize('manage', $workspace);
+        Gate::authorize('administer', $workspace);
 
         $workspace->invitations()
             ->whereNull('revoked_at')

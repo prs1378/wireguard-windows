@@ -75,7 +75,7 @@ class CustomerController extends Controller
             'owner_id' => $request->user()->id,
         ]);
 
-        return to_route('customers.show', $customer);
+        return to_route('customers.show', $customer)->with('success', 'پرونده مشتری ساخته شد.');
     }
 
     public function show(Request $request, Customer $customer): Response

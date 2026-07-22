@@ -1,111 +1,57 @@
 <script setup lang="ts">
-import { TransitionRoot } from '@headlessui/vue';
-import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
-
-import DeleteUser from '@/components/DeleteUser.vue';
-import HeadingSmall from '@/components/HeadingSmall.vue';
-import InputError from '@/components/InputError.vue';
+import UserAvatar from '@/components/taskwork/UserAvatar.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import AppLayout from '@/layouts/AppLayout.vue';
-import SettingsLayout from '@/layouts/settings/Layout.vue';
-import { type BreadcrumbItem, type SharedData, type User } from '@/types';
-
-interface Props {
-    mustVerifyEmail: boolean;
-    status?: string;
-    className?: string;
-}
-
-defineProps<Props>();
-
-const breadcrumbs: BreadcrumbItem[] = [
-    {
-        title: 'Profile settings',
-        href: '/settings/profile',
-    },
-];
+import TaskworkLayout from '@/layouts/TaskworkLayout.vue';
+import type { SharedData } from '@/types';
+import { Link, useForm, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 
 const page = usePage<SharedData>();
-const user = page.props.auth.user as User;
+const user = computed(() => page.props.auth?.user);
 
 const form = useForm({
-    name: user.name,
-    email: user.email,
+    name: user.value?.name ?? '',
+    email: user.value?.email ?? '',
 });
 
-const submit = () => {
-    form.patch(route('profile.update'), {
-        preserveScroll: true,
-    });
-};
+const submit = () => form.patch(route('profile.update'), { preserveScroll: true });
 </script>
 
 <template>
-    <AppLayout :breadcrumbs="breadcrumbs">
-        <Head title="Profile settings" />
+    <TaskworkLayout title="پروفایل من">
+        <div class="mx-auto max-w-xl">
+            <h1 class="mb-4 text-lg font-extrabold text-[var(--text-strong)]">پروفایل من</h1>
 
-        <SettingsLayout>
-            <div class="flex flex-col space-y-6">
-                <HeadingSmall title="Profile information" description="Update your name and email address" />
-
-                <form @submit.prevent="submit" class="space-y-6">
-                    <div class="grid gap-2">
-                        <Label for="name">Name</Label>
-                        <Input id="name" class="mt-1 block w-full" v-model="form.name" required autocomplete="name" placeholder="Full name" />
-                        <InputError class="mt-2" :message="form.errors.name" />
-                    </div>
-
-                    <div class="grid gap-2">
-                        <Label for="email">Email address</Label>
-                        <Input
-                            id="email"
-                            type="email"
-                            class="mt-1 block w-full"
-                            v-model="form.email"
-                            required
-                            autocomplete="username"
-                            placeholder="Email address"
-                        />
-                        <InputError class="mt-2" :message="form.errors.email" />
-                    </div>
-
-                    <div v-if="mustVerifyEmail && !user.email_verified_at">
-                        <p class="mt-2 text-sm text-neutral-800">
-                            Your email address is unverified.
-                            <Link
-                                :href="route('verification.send')"
-                                method="post"
-                                as="button"
-                                class="focus:outline-hidden rounded-md text-sm text-neutral-600 underline hover:text-neutral-900 focus:ring-2 focus:ring-offset-2"
-                            >
-                                Click here to re-send the verification email.
-                            </Link>
-                        </p>
-
-                        <div v-if="status === 'verification-link-sent'" class="mt-2 text-sm font-medium text-green-600">
-                            A new verification link has been sent to your email address.
+            <div class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5 shadow-sm">
+                <div class="mb-5 flex items-center gap-3">
+                    <UserAvatar v-if="user" :initials="user.initials" :color="user.avatar_color" :size="52" />
+                    <div>
+                        <div class="text-sm font-extrabold text-[var(--text-strong)]">{{ user?.name }}</div>
+                        <div class="text-xs text-[var(--text-muted)]">
+                            شماره همراه (نام کاربری): <bdi dir="ltr" class="font-bold">{{ user?.mobile }}</bdi>
                         </div>
                     </div>
+                </div>
 
-                    <div class="flex items-center gap-4">
-                        <Button :disabled="form.processing">Save</Button>
-
-                        <TransitionRoot
-                            :show="form.recentlySuccessful"
-                            enter="transition ease-in-out"
-                            enter-from="opacity-0"
-                            leave="transition ease-in-out"
-                            leave-to="opacity-0"
-                        >
-                            <p class="text-sm text-neutral-600">Saved.</p>
-                        </TransitionRoot>
+                <form class="flex flex-col gap-4" @submit.prevent="submit">
+                    <div>
+                        <label class="mb-1 block text-[11.5px] font-bold text-[var(--text-muted)]">نام و نام خانوادگی</label>
+                        <Input v-model="form.name" required />
+                        <p v-if="form.errors.name" class="mt-1 text-xs font-bold text-[var(--danger-500)]">{{ form.errors.name }}</p>
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-[11.5px] font-bold text-[var(--text-muted)]">آدرس ایمیل (اختیاری)</label>
+                        <Input v-model="form.email" type="email" dir="ltr" />
+                        <p v-if="form.errors.email" class="mt-1 text-xs font-bold text-[var(--danger-500)]">{{ form.errors.email }}</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <Button type="submit" :disabled="form.processing">ذخیره تغییرات</Button>
+                        <span v-if="form.recentlySuccessful" class="text-xs font-bold text-[var(--success-500)]">ذخیره شد ✓</span>
+                        <Link :href="route('password.edit')" class="ms-auto text-xs font-bold text-[var(--text-link)]">تغییر رمز عبور</Link>
                     </div>
                 </form>
             </div>
-
-            <DeleteUser />
-        </SettingsLayout>
-    </AppLayout>
+        </div>
+    </TaskworkLayout>
 </template>

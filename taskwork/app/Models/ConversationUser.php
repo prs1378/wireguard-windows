@@ -37,7 +37,7 @@ class ConversationUser extends Model
             'user_id' => 'integer',
             'last_read_message_id' => 'integer',
             'is_muted' => 'boolean',
-            'joined_at' => 'timestamp',
+            'joined_at' => 'datetime',
         ];
     }
 

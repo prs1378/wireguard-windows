@@ -32,7 +32,7 @@ class TaskView extends Model
             'id' => 'integer',
             'task_id' => 'integer',
             'user_id' => 'integer',
-            'viewed_at' => 'timestamp',
+            'viewed_at' => 'datetime',
         ];
     }
 

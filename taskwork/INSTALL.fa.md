@@ -65,6 +65,23 @@ docker compose up -d --build --force-recreate
 
 مرورگر به `آدرس-سرور:8081` وصل می‌شود؛ پس روی فایروال سرور، پورت `8081` را کنار `8080` باز کنید.
 
+## جلسه آنلاین با سرور خودتان (PeerJS + coturn)
+
+اگر PeerJS Server و coturn دارید، در `.env.docker` این‌ها را پر کنید و `docker compose up -d` بزنید (نیازی به build دوباره نیست):
+
+```env
+MEET_PEER_HOST=meet.example.com   # آدرس سرور PeerJS
+MEET_PEER_PORT=443
+MEET_PEER_PATH=/                  # مقدار path سرور peer
+MEET_PEER_KEY=peerjs              # مقدار key سرور peer
+MEET_PEER_SECURE=true             # اگر TLS ندارید false
+MEET_TURN_URL=turn:meet.example.com:3478
+MEET_TURN_USERNAME=taskwork
+MEET_TURN_CREDENTIAL=secret
+```
+
+بعد از آن، دکمه «جلسه آنلاین» هر پروژه یک اتاق ویدئویی داخلی با همان سرور شما باز می‌کند. تا وقتی `MEET_PEER_HOST` خالی باشد از اتاق عمومی Jitsi استفاده می‌شود.
+
 ## رفع اشکال
 
 **خطای `pull access denied for taskwork-app`**: یعنی Docker سعی کرده ایمیج برنامه را از اینترنت بگیرد؛ این ایمیج محلی ساخته می‌شود. در نسخه فعلی compose با `pull_policy: never` حل شده. اگر باز دیدید، اول بسازید بعد بالا بیاورید:

@@ -54,6 +54,12 @@ class HandleInertiaRequests extends Middleware
                 ->map(fn (Workspace $w) => ['id' => $w->id, 'name' => $w->name, 'slug' => $w->slug]),
             'coworkers' => fn () => $this->coworkers($workspace),
             'unreadChats' => fn () => $this->unreadChats($user, $workspace),
+            'flash' => [
+                'success' => $request->session()->get('success'),
+                'error' => $request->session()->get('error'),
+                'info' => $request->session()->get('info'),
+            ],
+            'meet' => config('services.meet'),
         ]);
     }
 

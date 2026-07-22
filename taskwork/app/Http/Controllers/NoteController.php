@@ -40,7 +40,7 @@ class NoteController extends Controller
 
         Note::create($validated + ['user_id' => $request->user()->id]);
 
-        return back();
+        return back()->with('success', 'یادداشت ذخیره شد.');
     }
 
     public function togglePin(Request $request, Note $note): RedirectResponse

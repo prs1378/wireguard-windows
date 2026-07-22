@@ -34,8 +34,8 @@ class PresenceSession extends Model
             'id' => 'integer',
             'workspace_id' => 'integer',
             'user_id' => 'integer',
-            'started_at' => 'timestamp',
-            'ended_at' => 'timestamp',
+            'started_at' => 'datetime',
+            'ended_at' => 'datetime',
         ];
     }
 

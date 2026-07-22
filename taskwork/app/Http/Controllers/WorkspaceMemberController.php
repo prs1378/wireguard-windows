@@ -16,7 +16,7 @@ class WorkspaceMemberController extends Controller
         abort_unless($member->workspace_id === $workspace->id, 404);
 
         $isSelf = $member->user_id === $request->user()->id;
-        $canManage = Gate::allows('manage', $workspace);
+        $canManage = Gate::allows('administer', $workspace);
 
         abort_unless($canManage || $isSelf, 403);
 
@@ -42,7 +42,7 @@ class WorkspaceMemberController extends Controller
         $workspace = app('workspace');
         abort_unless($member->workspace_id === $workspace->id, 404);
 
-        Gate::authorize('manage', $workspace);
+        Gate::authorize('administer', $workspace);
         abort_if($member->role === 'owner', 403);
         abort_if($member->user_id === $request->user()->id, 403);
 

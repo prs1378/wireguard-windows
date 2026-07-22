@@ -33,7 +33,7 @@ class LetterRecipient extends Model
             'id' => 'integer',
             'letter_id' => 'integer',
             'user_id' => 'integer',
-            'read_at' => 'timestamp',
+            'read_at' => 'datetime',
         ];
     }
 

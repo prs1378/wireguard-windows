@@ -122,11 +122,19 @@ watch(() => props.active?.id, () => {
     subscribe();
     scrollDown();
 });
+
+/* messages landing in OTHER conversations refresh the list live */
+const onChatPing = () => router.reload({ only: ['conversations'] });
+
 onMounted(() => {
     subscribe();
     scrollDown();
+    window.addEventListener('tw:chat-ping', onChatPing);
 });
-onBeforeUnmount(unsubscribe);
+onBeforeUnmount(() => {
+    unsubscribe();
+    window.removeEventListener('tw:chat-ping', onChatPing);
+});
 
 /* composer */
 const draft = ref('');

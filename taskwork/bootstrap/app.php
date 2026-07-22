@@ -22,5 +22,15 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        // Inertia visits turn access/session errors into flash toasts
+        // instead of a bare error page.
+        $exceptions->respond(function ($response, $exception, $request) {
+            if ($request->hasHeader('X-Inertia') && in_array($response->getStatusCode(), [403, 419], true)) {
+                return back()->with('error', $response->getStatusCode() === 419
+                    ? 'نشست شما منقضی شده است؛ لطفاً صفحه را تازه‌سازی کنید.'
+                    : 'شما دسترسی لازم برای این عملیات را ندارید.');
+            }
+
+            return $response;
+        });
     })->create();

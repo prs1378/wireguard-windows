@@ -15,6 +15,7 @@ use App\Http\Controllers\MonitoringController;
 use App\Http\Controllers\NoteController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PollController;
+use App\Http\Controllers\ProjectChatController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectFilesController;
 use App\Http\Controllers\ProjectMemberController;
@@ -27,6 +28,7 @@ use App\Http\Controllers\TasksPageController;
 use App\Http\Controllers\WorkspaceController;
 use App\Http\Controllers\WorkspaceInvitationController;
 use App\Http\Controllers\WorkspaceMemberController;
+use App\Models\Project;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -56,6 +58,14 @@ Route::middleware('auth')->group(function () {
     Route::delete('labels/{label}', [LabelController::class, 'destroy'])->name('labels.destroy');
     Route::post('conversations/{conversation}/messages/{message}/to-task', [MessageTaskController::class, 'store'])->name('messages.toTask');
     Route::get('projects/{project}/files', ProjectFilesController::class)->name('projects.files');
+    Route::get('projects/{project}/chat', ProjectChatController::class)->name('projects.chat');
+    Route::get('projects/{project}/meet', function (Project $project) {
+        Gate::authorize('view', $project);
+
+        return Inertia::render('meet/Show', [
+            'project' => ['id' => $project->id, 'name' => $project->name, 'color' => $project->color],
+        ]);
+    })->name('projects.meet');
     Route::post('notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.readAll');
     Route::get('chat', [ChatController::class, 'index'])->name('chat.index');
     Route::post('chat/direct', [ChatController::class, 'openDirect'])->name('chat.direct');
@@ -113,9 +123,10 @@ Route::middleware('auth')->group(function () {
 
     Route::get('workspace/settings', function () {
         $workspace = app('workspace');
+        Gate::authorize('administer', $workspace);
 
         return Inertia::render('workspace/Settings', [
-            'canManage' => Gate::allows('manage', $workspace),
+            'canManage' => Gate::allows('administer', $workspace),
             'members' => $workspace->members()->with('user')->get()
                 ->filter(fn ($m) => $m->user !== null)
                 ->map(fn ($m) => [

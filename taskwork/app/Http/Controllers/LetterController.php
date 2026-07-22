@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Letter;
+use App\Models\User;
+use App\Notifications\LetterReceived;
 use App\Support\Jalali;
 use Hekmatinasser\Verta\Verta;
 use Illuminate\Http\RedirectResponse;
@@ -119,8 +121,11 @@ class LetterController extends Controller
             foreach ($cc as $id) {
                 $letter->recipients()->create(['user_id' => $id, 'kind' => 'cc']);
             }
+
+            User::whereIn('id', $to->merge($cc))->get()
+                ->each(fn ($u) => $u->notify(new LetterReceived($letter, $user->name)));
         });
 
-        return back();
+        return back()->with('success', 'نامه ارسال شد.');
     }
 }

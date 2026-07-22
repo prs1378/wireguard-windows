@@ -38,3 +38,13 @@ Broadcast::channel('project.{id}', function ($user, $id) {
         ->whereHas('members', fn ($q) => $q->where('user_id', $user->id))
         ->exists();
 });
+
+// Presence: «جلسه آنلاین» room roster (WebRTC peer discovery).
+Broadcast::channel('meet.project.{id}', function ($user, $id) {
+    return Project::withoutGlobalScopes()
+        ->whereKey($id)
+        ->whereHas('members', fn ($q) => $q->where('user_id', $user->id))
+        ->exists()
+        ? ['id' => $user->id, 'name' => $user->name, 'initials' => $user->initials(), 'avatar_color' => $user->avatar_color]
+        : false;
+});

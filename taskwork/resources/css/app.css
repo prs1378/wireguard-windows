@@ -58,6 +58,9 @@ html {
 
 /* ===== TaskWork design tokens (source: taskwork-docs/design/tokens/colors.css) ===== */
 :root {
+    /* The app ships light-only; without this, OS dark mode restyles native
+       widgets (select/option dropdowns) into unreadable dark-on-dark. */
+    color-scheme: light;
     /* Brand base palette */
     --blue-500: #2b90d9;
     --slate-900: #282c37;
@@ -227,4 +230,11 @@ html {
     body {
         @apply bg-background text-foreground;
     }
+}
+
+/* Native selects render with readable light colors everywhere. */
+select,
+select option {
+    background-color: #fff;
+    color: var(--text-body);
 }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Events\MessageSent;
 use App\Http\Resources\MessageResource;
 use App\Models\Conversation;
+use App\Notifications\MentionedInMessage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -56,6 +57,17 @@ class MessageController extends Controller
 
         $message->load(['user', 'replyTo.user']);
         broadcast(new MessageSent($message, MessageResource::make($message)->resolve($request)))->toOthers();
+
+        // «@نام کامل» mentions notify the named participants.
+        if (filled($message->body) && str_contains($message->body, '@')) {
+            $title = $conversation->type === 'direct' ? 'گفتگوی خصوصی' : ($conversation->name ?? 'گفتگو');
+
+            $conversation->participants()->where('user_id', '!=', $user->id)
+                ->with('user:id,name')->get()
+                ->pluck('user')->filter()
+                ->filter(fn ($u) => str_contains($message->body, '@'.$u->name))
+                ->each(fn ($u) => $u->notify(new MentionedInMessage($message, $user->name, $title)));
+        }
 
         return back();
     }

@@ -37,7 +37,7 @@ class CustomerActivity extends Model
             'id' => 'integer',
             'customer_id' => 'integer',
             'user_id' => 'integer',
-            'happened_at' => 'timestamp',
+            'happened_at' => 'datetime',
             'led_to_sale' => 'boolean',
             'invoice_amount' => 'integer',
             'invoice_date' => 'date',

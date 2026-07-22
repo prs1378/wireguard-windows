@@ -8,6 +8,8 @@ use App\Models\Project;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
 {
@@ -17,10 +19,11 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $owner = User::factory()->create([
+        $owner = $this->makeUser([
             'name' => 'محمد پارسا پرسته',
             'mobile' => '09120000001',
             'email' => 'admin@taskwork.test',
+            'email_verified_at' => now(),
             'avatar_color' => '#1a5f96',
             'last_seen_at' => now(),
         ]);
@@ -53,11 +56,9 @@ class DatabaseSeeder extends Seeder
         ];
 
         foreach ($team as $i => [$name, $jobTitle, $status, $online]) {
-            $user = User::factory()->create([
+            $user = $this->makeUser([
                 'name' => $name,
                 'mobile' => sprintf('091200000%02d', $i + 2),
-                'email' => null,
-                'email_verified_at' => null,
                 'last_seen_at' => $online ? now() : now()->subHours(3),
             ]);
 
@@ -71,6 +72,24 @@ class DatabaseSeeder extends Seeder
 
         $this->seedProjects($workspace, $owner);
         $this->seedCustomers($workspace, $owner);
+    }
+
+    /**
+     * Factory-free user creation: the production image ships without dev
+     * dependencies (faker), so the demo seeder must not touch factories.
+     */
+    private function makeUser(array $attributes): User
+    {
+        static $password = null;
+        $password ??= Hash::make('password');
+
+        return User::forceCreate($attributes + [
+            'email' => null,
+            'email_verified_at' => null,
+            'password' => $password,
+            'avatar_color' => User::AVATAR_COLORS[array_rand(User::AVATAR_COLORS)],
+            'remember_token' => Str::random(10),
+        ]);
     }
 
     private function seedCustomers(Workspace $workspace, User $owner): void

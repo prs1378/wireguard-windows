@@ -2,6 +2,9 @@ name: taskwork
 
 x-app: &app
   image: taskwork-app
+  # The image is built locally by the `app` service — never try to pull it
+  # from a registry (that yields "pull access denied for taskwork-app").
+  pull_policy: never
   env_file: .env.docker
   restart: unless-stopped
   volumes:

@@ -65,6 +65,15 @@ docker compose up -d --build --force-recreate
 
 مرورگر به `آدرس-سرور:8081` وصل می‌شود؛ پس روی فایروال سرور، پورت `8081` را کنار `8080` باز کنید.
 
+## رفع اشکال
+
+**خطای `pull access denied for taskwork-app`**: یعنی Docker سعی کرده ایمیج برنامه را از اینترنت بگیرد؛ این ایمیج محلی ساخته می‌شود. در نسخه فعلی compose با `pull_policy: never` حل شده. اگر باز دیدید، اول بسازید بعد بالا بیاورید:
+
+```bash
+docker compose build
+docker compose up -d
+```
+
 ## پشتیبان‌گیری
 
 ```bash

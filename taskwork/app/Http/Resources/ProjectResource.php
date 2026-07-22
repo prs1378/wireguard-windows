@@ -2,12 +2,14 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Project;
 use App\Support\Jalali;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Carbon;
 
 /**
- * @mixin \App\Models\Project
+ * @mixin Project
  */
 class ProjectResource extends JsonResource
 {
@@ -28,9 +30,15 @@ class ProjectResource extends JsonResource
                 isset($this->tasks_done_count),
                 fn () => (int) $this->tasks_done_count,
             ),
+            'weighted_percent' => $this->when(
+                isset($this->tasks_weight_sum),
+                fn () => ((int) $this->tasks_weight_sum) === 0
+                    ? 0
+                    : (int) round((((int) $this->tasks_done_weight_sum) / ((int) $this->tasks_weight_sum)) * 100),
+            ),
             'last_done_relative' => $this->when(
                 array_key_exists('last_done_at', $this->getAttributes()),
-                fn () => Jalali::relative($this->last_done_at === null ? null : \Illuminate\Support\Carbon::parse($this->last_done_at)),
+                fn () => Jalali::relative($this->last_done_at === null ? null : Carbon::parse($this->last_done_at)),
             ),
             'members' => $this->whenLoaded('members', fn () => $this->members->map(fn ($m) => [
                 'id' => $m->id,

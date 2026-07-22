@@ -27,6 +27,8 @@ const props = defineProps<{
     projects?: ProjectOption[];
     /** Preselected target for create mode. */
     defaultProjectId?: number | null;
+    /** Preselected board column (create-from-column on the board). */
+    defaultColumnId?: number | null;
 }>();
 
 const emit = defineEmits<{ (e: 'close'): void; (e: 'saved'): void }>();
@@ -62,6 +64,7 @@ const resetCreateForm = () => {
     form.reset();
     form.clearErrors();
     form.project_id = props.defaultProjectId ?? null;
+    form.board_column_id = props.defaultColumnId ?? null;
     showDescription.value = false;
     showChecklist.value = false;
     showAssignees.value = false;
@@ -96,7 +99,9 @@ const toggleCompleter = (id: number) => {
 const selectedProject = computed(() => props.projects?.find((p) => p.id === form.project_id) ?? null);
 
 const submitCreate = () => {
-    if (form.project_id !== null && selectedProject.value?.default_column_id) {
+    if (form.project_id === null) {
+        form.board_column_id = null;
+    } else if (form.board_column_id === null && selectedProject.value?.default_column_id) {
         form.board_column_id = selectedProject.value.default_column_id;
     }
 

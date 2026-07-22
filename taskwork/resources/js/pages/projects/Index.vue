@@ -25,7 +25,9 @@ const filtered = computed(() =>
     projects.value.filter((p) => p.name.includes(filter.value.trim())),
 );
 
-const percent = (p: ProjectData) => {
+// Weighted progress per spec §6; falls back to plain counts when absent.
+const percent = (p: ProjectData & { weighted_percent?: number }) => {
+    if (typeof p.weighted_percent === 'number') return p.weighted_percent;
     const total = p.tasks_total ?? 0;
     return total === 0 ? 0 : Math.round(((p.tasks_done ?? 0) / total) * 100);
 };

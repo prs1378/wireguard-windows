@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ProjectBoard from '@/components/taskwork/ProjectBoard.vue';
+import ProjectStatsPanel, { type ProjectStats } from '@/components/taskwork/ProjectStatsPanel.vue';
 import TaskGroups from '@/components/taskwork/TaskGroups.vue';
 import TaskModal from '@/components/taskwork/TaskModal.vue';
 import UserAvatar from '@/components/taskwork/UserAvatar.vue';
@@ -16,6 +18,7 @@ const props = defineProps<{
     tasks: { data: TaskRowData[] } | TaskRowData[];
     filter: string;
     canUpdate: boolean;
+    stats: ProjectStats;
 }>();
 
 const project = computed<ProjectData>(() => ('data' in props.project ? props.project.data : props.project));
@@ -30,8 +33,15 @@ const tab = ref<Tab>('tasks');
 /* task modal */
 const modalOpen = ref(false);
 const modalTaskId = ref<number | null>(null);
+const modalColumnId = ref<number | null>(null);
 const openCreate = () => {
     modalTaskId.value = null;
+    modalColumnId.value = null;
+    modalOpen.value = true;
+};
+const openCreateInColumn = (columnId: number) => {
+    modalTaskId.value = null;
+    modalColumnId.value = columnId;
     modalOpen.value = true;
 };
 const openTask = (id: number) => {
@@ -143,9 +153,12 @@ const FILTERS: { value: string; label: string }[] = [
             </button>
         </div>
 
-        <!-- tab: گروه پروژه (phase 3) -->
-        <div v-if="tab === 'group'" class="rounded-2xl border border-[var(--border-subtle)] bg-white py-20 text-center text-sm text-[var(--text-muted)]">
-            چتِ گروه پروژه در فاز ۳ (Real-time) فعال می‌شود.
+        <!-- tab: گروه پروژه — chat (phase 3) + live stats panel -->
+        <div v-if="tab === 'group'" class="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <div class="rounded-2xl border border-[var(--border-subtle)] bg-white py-20 text-center text-sm text-[var(--text-muted)] lg:col-span-2">
+                چتِ گروه پروژه در فاز ۳ (Real-time) فعال می‌شود.
+            </div>
+            <ProjectStatsPanel :stats="stats" />
         </div>
 
         <!-- tab: وظایف پروژه -->
@@ -170,18 +183,24 @@ const FILTERS: { value: string; label: string }[] = [
             <TaskGroups :tasks="tasks" @open="openTask" />
         </template>
 
-        <!-- tab: بورد پروژه (phase 2) -->
-        <div v-else class="rounded-2xl border border-[var(--border-subtle)] bg-white py-20 text-center text-sm text-[var(--text-muted)]">
-            بورد کانبان در فاز ۲ ساخته می‌شود.
-        </div>
+        <!-- tab: بورد پروژه -->
+        <ProjectBoard
+            v-else
+            :project="project"
+            :tasks="tasks"
+            :can-update="canUpdate"
+            @open="openTask"
+            @create="openCreateInColumn"
+        />
 
         <TaskModal
             :open="modalOpen"
             :task-id="modalTaskId"
             :projects="projectOption"
             :default-project-id="project.id"
+            :default-column-id="modalColumnId"
             @close="modalOpen = false"
-            @saved="router.reload({ only: ['tasks', 'project'] })"
+            @saved="router.reload({ only: ['tasks', 'project', 'stats'] })"
         />
     </TaskworkLayout>
 </template>

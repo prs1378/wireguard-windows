@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Tasks\CompleteTask;
+use App\Actions\Tasks\MoveTask;
 use App\Http\Requests\StoreTaskRequest;
 use App\Http\Resources\TaskDetailResource;
+use App\Models\BoardColumn;
 use App\Models\Project;
 use App\Models\Task;
 use Illuminate\Http\JsonResponse;
@@ -125,6 +127,23 @@ class TaskController extends Controller
         Gate::authorize('view', $task);
 
         $action->reopen($task, $request->user());
+
+        return back();
+    }
+
+    public function move(Request $request, Task $task, MoveTask $action): RedirectResponse
+    {
+        Gate::authorize('update', $task);
+
+        $validated = $request->validate([
+            'board_column_id' => ['required', 'integer', 'exists:board_columns,id'],
+            'position' => ['required', 'integer', 'min:0'],
+        ]);
+
+        $column = BoardColumn::findOrFail($validated['board_column_id']);
+        abort_unless($column->project_id === $task->project_id, 422);
+
+        $action->handle($task, $column->id, $validated['position']);
 
         return back();
     }

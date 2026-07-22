@@ -7,6 +7,8 @@ use App\Http\Requests\StoreProjectRequest;
 use App\Http\Resources\ProjectResource;
 use App\Http\Resources\TaskResource;
 use App\Models\Project;
+use App\Models\Task;
+use App\Services\ProjectStatsService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -27,8 +29,10 @@ class ProjectController extends Controller
             ->with('members.user')
             ->withCount('tasks')
             ->withCount(['tasks as tasks_done_count' => fn ($q) => $q->whereNotNull('completed_at')])
+            ->withSum('tasks as tasks_weight_sum', 'weight')
+            ->withSum(['tasks as tasks_done_weight_sum' => fn ($q) => $q->whereNotNull('completed_at')], 'weight')
             ->addSelect([
-                'last_done_at' => \App\Models\Task::query()
+                'last_done_at' => Task::query()
                     ->withoutGlobalScope('workspace')
                     ->select('completed_at')
                     ->whereColumn('project_id', 'projects.id')
@@ -73,6 +77,7 @@ class ProjectController extends Controller
             'tasks' => TaskResource::collection($tasks),
             'filter' => $filter,
             'canUpdate' => Gate::allows('update', $project),
+            'stats' => app(ProjectStatsService::class)->forProject($project, $request->user()),
         ]);
     }
 

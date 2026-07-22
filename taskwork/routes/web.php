@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AttachmentController;
+use App\Http\Controllers\BoardColumnController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectMemberController;
 use App\Http\Controllers\TaskController;
@@ -44,6 +45,10 @@ Route::middleware('auth')->group(function () {
     Route::delete('tasks/{task}', [TaskController::class, 'destroy'])->name('tasks.destroy');
     Route::post('tasks/{task}/complete', [TaskController::class, 'complete'])->name('tasks.complete');
     Route::post('tasks/{task}/reopen', [TaskController::class, 'reopen'])->name('tasks.reopen');
+    Route::patch('tasks/{task}/move', [TaskController::class, 'move'])->name('tasks.move');
+    Route::post('projects/{project}/columns', [BoardColumnController::class, 'store'])->name('columns.store');
+    Route::patch('columns/{column}', [BoardColumnController::class, 'update'])->name('columns.update');
+    Route::delete('columns/{column}', [BoardColumnController::class, 'destroy'])->name('columns.destroy');
     Route::post('tasks/{task}/checklist', [TaskItemsController::class, 'storeChecklistItem'])->name('tasks.checklist.store');
     Route::patch('checklist-items/{item}', [TaskItemsController::class, 'updateChecklistItem'])->name('checklist.update');
     Route::delete('checklist-items/{item}', [TaskItemsController::class, 'destroyChecklistItem'])->name('checklist.destroy');

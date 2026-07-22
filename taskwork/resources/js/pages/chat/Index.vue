@@ -8,7 +8,7 @@ import TaskworkLayout from '@/layouts/TaskworkLayout.vue';
 import { faNum } from '@/lib/fa';
 import type { SharedData } from '@/types';
 import { router, useForm, usePage } from '@inertiajs/vue3';
-import { LoaderCircle, Paperclip, Plus, Reply, Send, Users, X } from 'lucide-vue-next';
+import { BarChart3, ClipboardList, LoaderCircle, Paperclip, Pin, Plus, Reply, Send, Users, X } from 'lucide-vue-next';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 interface ConversationRow {
@@ -36,11 +36,13 @@ interface MessageRow {
     time: string | null;
     day_label: string | null;
     date_key: string;
+    poll?: { options: { index: number; text: string; votes: number }[]; total: number; my_vote: number | null } | null;
     user: { id: number; name: string; initials: string; avatar_color: string | null } | null;
 }
 
 interface ActiveConversation extends ConversationRow {
     other_user_id?: number | null;
+    pinned?: string | null;
     reads: { user_id: number; last_read_message_id: number | null }[];
 }
 
@@ -196,6 +198,52 @@ const withSeparators = computed(() => {
     return out;
 });
 
+/* polls */
+const pollOpen = ref(false);
+const pollForm = useForm({ question: '', options: ['', ''] as string[] });
+const addPollOption = () => {
+    if (pollForm.options.length < 9) pollForm.options.push('');
+};
+const removePollOption = (i: number) => {
+    if (pollForm.options.length > 2) pollForm.options.splice(i, 1);
+};
+const submitPoll = () => {
+    if (!props.active) return;
+    pollForm
+        .transform((data) => ({ ...data, options: data.options.map((o) => o.trim()).filter(Boolean) }))
+        .post(route('polls.store', props.active.id), {
+            preserveScroll: true,
+            onSuccess: () => {
+                pollOpen.value = false;
+                pollForm.reset();
+                pollForm.options = ['', ''];
+            },
+        });
+};
+const vote = (m: MessageRow, index: number) => {
+    if (!props.active) return;
+    router.post(
+        route('polls.vote', [props.active.id, m.id]),
+        { option_index: index },
+        { preserveScroll: true, only: ['messages'] },
+    );
+};
+const pollPct = (m: MessageRow, votes: number) => Math.round((votes / Math.max(m.poll?.total ?? 0, 1)) * 100);
+
+/* minutes («صورتجلسه») */
+const minutesOpen = ref(false);
+const minutesForm = useForm({ body: '' });
+const submitMinutes = () => {
+    if (!props.active) return;
+    minutesForm.post(route('minutes.store', props.active.id), {
+        preserveScroll: true,
+        onSuccess: () => {
+            minutesOpen.value = false;
+            minutesForm.reset();
+        },
+    });
+};
+
 /* new group modal */
 const groupOpen = ref(false);
 const groupForm = useForm({ name: '', member_ids: [] as number[] });
@@ -302,6 +350,15 @@ const submitGroup = () =>
                         </div>
                     </header>
 
+                    <!-- pinned minutes bar -->
+                    <div
+                        v-if="active.pinned"
+                        class="flex flex-none items-center gap-2 border-b border-[var(--border-subtle)] bg-[var(--warning-50)] px-4 py-1.5"
+                    >
+                        <Pin class="h-3 w-3 flex-none text-[var(--warning-500)]" />
+                        <span class="truncate text-[11px] font-bold text-[var(--text-body)]">{{ active.pinned }}</span>
+                    </div>
+
                     <!-- messages -->
                     <div ref="scroller" class="flex flex-1 flex-col gap-2 overflow-y-auto p-4">
                         <template v-for="m in withSeparators" :key="m.id">
@@ -312,15 +369,38 @@ const submitGroup = () =>
                                 {{ m.separator }}
                             </div>
 
+                            <!-- system messages (e.g. صورتجلسه) -->
+                            <div
+                                v-if="m.type === 'system'"
+                                class="max-w-[85%] self-center rounded-xl border border-[var(--blue-200)] bg-[var(--blue-50)] px-3 py-1.5 text-center text-[11px] font-bold leading-6 text-[var(--blue-700)]"
+                            >
+                                {{ m.body }}
+                            </div>
+
                             <!-- mine: inline-start (right in RTL), blue -->
-                            <div v-if="m.user?.id === me?.id" class="max-w-[78%] self-start">
+                            <div v-else-if="m.user?.id === me?.id" class="max-w-[78%] self-start">
                                 <div class="rounded-2xl rounded-es-md bg-[var(--blue-500)] px-3 py-2 text-white shadow-sm">
                                     <div v-if="m.reply_excerpt" class="mb-1 rounded-lg bg-white/15 px-2 py-1 text-[10px]">
                                         {{ m.reply_excerpt.author }}: {{ m.reply_excerpt.body }}
                                     </div>
                                     <p v-if="m.body" class="whitespace-pre-line text-[12.5px] leading-6">{{ m.body }}</p>
+                                    <div v-if="m.poll" class="mt-2 flex w-56 max-w-full flex-col gap-1.5">
+                                        <button
+                                            v-for="opt in m.poll.options"
+                                            :key="opt.index"
+                                            class="relative overflow-hidden rounded-lg border border-white/30 px-2.5 py-1.5 text-start text-[11px] font-bold text-white"
+                                            @click="vote(m, opt.index)"
+                                        >
+                                            <span class="absolute inset-y-0 start-0 bg-white/25" :style="{ width: pollPct(m, opt.votes) + '%' }" />
+                                            <span class="relative flex items-center justify-between gap-2">
+                                                <span class="truncate">{{ m.poll.my_vote === opt.index ? '✓ ' : '' }}{{ opt.text }}</span>
+                                                <span class="flex-none text-[9.5px] text-white/80">{{ faNum(opt.votes) }}</span>
+                                            </span>
+                                        </button>
+                                        <span class="text-[9.5px] text-white/75">{{ faNum(m.poll.total) }} رأی</span>
+                                    </div>
                                     <a
-                                        v-if="m.meta?.original_name"
+                                        v-if="m.meta?.original_name && m.type !== 'poll'"
                                         :href="route('messages.download', [m.conversation_id, m.id])"
                                         class="mt-1 inline-flex items-center gap-1 text-[11px] font-bold underline"
                                     >
@@ -353,8 +433,24 @@ const submitGroup = () =>
                                             {{ m.reply_excerpt.author }}: {{ m.reply_excerpt.body }}
                                         </div>
                                         <p v-if="m.body" class="whitespace-pre-line text-[12.5px] leading-6 text-[var(--text-body)]">{{ m.body }}</p>
+                                        <div v-if="m.poll" class="mt-2 flex w-56 max-w-full flex-col gap-1.5">
+                                            <button
+                                                v-for="opt in m.poll.options"
+                                                :key="opt.index"
+                                                class="relative overflow-hidden rounded-lg border px-2.5 py-1.5 text-start text-[11px] font-bold text-[var(--text-body)]"
+                                                :class="m.poll.my_vote === opt.index ? 'border-[var(--blue-400)]' : 'border-[var(--border-default)]'"
+                                                @click="vote(m, opt.index)"
+                                            >
+                                                <span class="absolute inset-y-0 start-0 bg-[var(--blue-100)]" :style="{ width: pollPct(m, opt.votes) + '%' }" />
+                                                <span class="relative flex items-center justify-between gap-2">
+                                                    <span class="truncate">{{ m.poll.my_vote === opt.index ? '✓ ' : '' }}{{ opt.text }}</span>
+                                                    <span class="flex-none text-[9.5px] text-[var(--text-muted)]">{{ faNum(opt.votes) }}</span>
+                                                </span>
+                                            </button>
+                                            <span class="text-[9.5px] text-[var(--text-muted)]">{{ faNum(m.poll.total) }} رأی</span>
+                                        </div>
                                         <a
-                                            v-if="m.meta?.original_name"
+                                            v-if="m.meta?.original_name && m.type !== 'poll'"
                                             :href="route('messages.download', [m.conversation_id, m.id])"
                                             class="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-[var(--blue-600)] underline"
                                         >
@@ -396,6 +492,22 @@ const submitGroup = () =>
                                 <Paperclip class="h-4 w-4" />
                             </button>
                             <input ref="fileInput" type="file" class="hidden" @change="pickFile" />
+                            <button
+                                v-if="active.type !== 'direct'"
+                                class="grid h-9 w-9 flex-none place-items-center rounded-full bg-[var(--slate-50)] text-[var(--slate-500)] hover:bg-[var(--slate-100)]"
+                                title="نظرسنجی"
+                                @click="pollOpen = true"
+                            >
+                                <BarChart3 class="h-4 w-4" />
+                            </button>
+                            <button
+                                v-if="active.type === 'project'"
+                                class="grid h-9 w-9 flex-none place-items-center rounded-full bg-[var(--slate-50)] text-[var(--slate-500)] hover:bg-[var(--slate-100)]"
+                                title="صورتجلسه"
+                                @click="minutesOpen = true"
+                            >
+                                <ClipboardList class="h-4 w-4" />
+                            </button>
                             <Input
                                 v-model="draft"
                                 placeholder="پیام خود را بگذارید..."
@@ -417,6 +529,74 @@ const submitGroup = () =>
                 </template>
             </section>
         </div>
+
+        <!-- new poll modal -->
+        <Dialog :open="pollOpen" @update:open="(v: boolean) => (pollOpen = v)">
+            <DialogContent class="max-w-md" dir="rtl">
+                <DialogTitle class="text-base font-extrabold text-[var(--text-strong)]">نظرسنجی جدید</DialogTitle>
+                <form class="mt-3 flex flex-col gap-4" @submit.prevent="submitPoll">
+                    <div>
+                        <label class="mb-1 block text-xs font-bold text-[var(--text-muted)]">سؤال</label>
+                        <Input v-model="pollForm.question" required placeholder="مثلاً: جلسه هفتگی چه روزی باشد؟" />
+                        <p v-if="pollForm.errors.question" class="mt-1 text-xs font-bold text-[var(--danger-500)]">{{ pollForm.errors.question }}</p>
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-bold text-[var(--text-muted)]">گزینه‌ها</label>
+                        <div class="flex flex-col gap-1.5">
+                            <div v-for="(_, i) in pollForm.options" :key="i" class="flex items-center gap-1.5">
+                                <Input v-model="pollForm.options[i]" :placeholder="'گزینه ' + faNum(i + 1)" class="h-9 flex-1 text-xs" />
+                                <button
+                                    v-if="pollForm.options.length > 2"
+                                    type="button"
+                                    class="text-[var(--slate-400)] hover:text-[var(--danger-500)]"
+                                    @click="removePollOption(i)"
+                                >
+                                    <X class="h-4 w-4" />
+                                </button>
+                            </div>
+                        </div>
+                        <button
+                            v-if="pollForm.options.length < 9"
+                            type="button"
+                            class="mt-2 text-xs font-bold text-[var(--blue-500)]"
+                            @click="addPollOption"
+                        >
+                            + افزودن گزینه
+                        </button>
+                        <p v-if="pollForm.errors.options" class="mt-1 text-xs font-bold text-[var(--danger-500)]">حداقل دو گزینه وارد کنید.</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <Button type="submit" :disabled="pollForm.processing">ارسال نظرسنجی</Button>
+                        <Button type="button" variant="outline" @click="pollOpen = false">انصراف</Button>
+                    </div>
+                </form>
+            </DialogContent>
+        </Dialog>
+
+        <!-- minutes modal -->
+        <Dialog :open="minutesOpen" @update:open="(v: boolean) => (minutesOpen = v)">
+            <DialogContent class="max-w-md" dir="rtl">
+                <DialogTitle class="text-base font-extrabold text-[var(--text-strong)]">ثبت صورتجلسه</DialogTitle>
+                <form class="mt-3 flex flex-col gap-4" @submit.prevent="submitMinutes">
+                    <div>
+                        <label class="mb-1 block text-xs font-bold text-[var(--text-muted)]">متن صورتجلسه</label>
+                        <textarea
+                            v-model="minutesForm.body"
+                            required
+                            rows="5"
+                            class="w-full rounded-lg border border-[var(--border-default)] bg-white p-2.5 text-xs leading-6"
+                            placeholder="خلاصه تصمیم‌های جلسه..."
+                        />
+                        <p v-if="minutesForm.errors.body" class="mt-1 text-xs font-bold text-[var(--danger-500)]">{{ minutesForm.errors.body }}</p>
+                    </div>
+                    <p class="text-[10.5px] leading-5 text-[var(--text-muted)]">صورتجلسه به‌صورت پیام سیستمی ارسال و بالای گفتگو سنجاق می‌شود.</p>
+                    <div class="flex gap-2">
+                        <Button type="submit" :disabled="minutesForm.processing">ثبت و سنجاق</Button>
+                        <Button type="button" variant="outline" @click="minutesOpen = false">انصراف</Button>
+                    </div>
+                </form>
+            </DialogContent>
+        </Dialog>
 
         <!-- new group modal -->
         <Dialog :open="groupOpen" @update:open="(v: boolean) => (groupOpen = v)">

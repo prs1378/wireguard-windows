@@ -43,6 +43,13 @@ class TasksPageController extends Controller
         };
 
         $tasks = match ($tab) {
+            'calendar' => $query->assignedTo($user)
+                ->whereNotNull('due_date')
+                ->whereBetween('due_date', [
+                    $request->date('from') ?? today()->startOfMonth(),
+                    $request->date('to') ?? today()->endOfMonth(),
+                ])
+                ->orderBy('due_date')->get(),
             'followups' => $order($query->followUpsOf($user))->get(),
             'daily' => $query->completed()
                 ->where(fn ($q) => $q->where('creator_id', $user->id)

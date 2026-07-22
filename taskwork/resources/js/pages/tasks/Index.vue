@@ -8,7 +8,8 @@ import { router } from '@inertiajs/vue3';
 import RecurrencesModal from '@/components/taskwork/RecurrencesModal.vue';
 import TaskRow from '@/components/taskwork/TaskRow.vue';
 import { faNum } from '@/lib/fa';
-import { Plus, Printer, Repeat2 } from 'lucide-vue-next';
+import { addMonths, eachDayOfInterval, endOfMonth, endOfWeek, isSameMonth, startOfMonth, startOfWeek } from 'date-fns-jalali';
+import { ChevronLeft, ChevronRight, Plus, Printer, Repeat2 } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 const props = defineProps<{
@@ -29,8 +30,50 @@ const TABS = [
 ];
 
 const setTab = (key: string) => {
-    if (key === 'calendar') return; // phase 6
+    if (key === 'calendar') {
+        loadCalendar(calCursor.value);
+        return;
+    }
     router.get(route('tasks.index'), { tab: key }, { preserveState: true, only: ['tasks', 'tab'] });
+};
+
+/* «تقویم» — Jalali month grid */
+const calCursor = ref(new Date());
+const gregKey = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const todayKey = gregKey(new Date());
+const calDays = computed(() =>
+    eachDayOfInterval({
+        start: startOfWeek(startOfMonth(calCursor.value), { weekStartsOn: 6 }),
+        end: endOfWeek(endOfMonth(calCursor.value), { weekStartsOn: 6 }),
+    }),
+);
+const calTitle = computed(() =>
+    new Intl.DateTimeFormat('fa-IR-u-ca-persian', { month: 'long', year: 'numeric' }).format(calCursor.value),
+);
+const dayNum = (d: Date) => new Intl.DateTimeFormat('fa-IR-u-ca-persian', { day: 'numeric' }).format(d);
+const WEEKDAYS = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'];
+const tasksByDate = computed(() => {
+    const map: Record<string, TaskRowData[]> = {};
+    for (const t of tasks.value) {
+        if (!t.due_date) continue;
+        (map[t.due_date] ??= []).push(t);
+    }
+    return map;
+});
+const loadCalendar = (cursor: Date) => {
+    calCursor.value = cursor;
+    router.get(
+        route('tasks.index'),
+        {
+            tab: 'calendar',
+            from: gregKey(startOfMonth(cursor)),
+            to: gregKey(endOfMonth(cursor)),
+            label: props.filters.label,
+            project: props.filters.project,
+        },
+        { preserveState: true, only: ['tasks', 'tab'] },
+    );
 };
 
 const applyFilter = (patch: Record<string, unknown>) => {
@@ -81,10 +124,7 @@ const openTask = (id: number) => {
                     class="rounded-full px-3.5 py-1.5 text-[11.5px] font-bold transition-colors"
                     :class="tab === t.key
                         ? 'bg-[var(--blue-500)] text-white'
-                        : t.key === 'calendar'
-                          ? 'cursor-not-allowed text-[var(--slate-300)]'
-                          : 'text-[var(--text-muted)] hover:text-[var(--text-strong)]'"
-                    :title="t.key === 'calendar' ? 'فاز ۶' : undefined"
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-strong)]'"
                     @click="setTab(t.key)"
                 >
                     {{ t.label }}
@@ -144,6 +184,63 @@ const openTask = (id: number) => {
                 </section>
             </div>
         </template>
+        <div v-else-if="tab === 'calendar'" class="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-white">
+            <header class="flex items-center gap-2 border-b border-[var(--border-subtle)] px-4 py-2.5">
+                <button
+                    class="grid h-7 w-7 place-items-center rounded-full text-[var(--slate-400)] hover:bg-[var(--slate-50)]"
+                    title="ماه قبل"
+                    @click="loadCalendar(addMonths(calCursor, -1))"
+                >
+                    <ChevronRight class="h-4 w-4" />
+                </button>
+                <b class="min-w-28 text-center text-[13px] text-[var(--text-strong)]">{{ calTitle }}</b>
+                <button
+                    class="grid h-7 w-7 place-items-center rounded-full text-[var(--slate-400)] hover:bg-[var(--slate-50)]"
+                    title="ماه بعد"
+                    @click="loadCalendar(addMonths(calCursor, 1))"
+                >
+                    <ChevronLeft class="h-4 w-4" />
+                </button>
+                <button class="ms-auto text-[11px] font-bold text-[var(--blue-500)]" @click="loadCalendar(new Date())">امروز</button>
+            </header>
+
+            <div class="grid grid-cols-7 border-b border-[var(--border-subtle)] bg-[var(--slate-50)]">
+                <div v-for="w in WEEKDAYS" :key="w" class="py-1.5 text-center text-[10px] font-extrabold text-[var(--text-muted)]">{{ w }}</div>
+            </div>
+
+            <div class="grid grid-cols-7">
+                <div
+                    v-for="d in calDays"
+                    :key="gregKey(d)"
+                    class="min-h-24 border-b border-e border-[var(--border-subtle)] p-1.5"
+                    :class="{ 'bg-[var(--slate-50)]/60': !isSameMonth(d, calCursor) }"
+                >
+                    <span
+                        class="mb-1 grid h-6 w-6 place-items-center rounded-full text-[10.5px] font-bold"
+                        :class="gregKey(d) === todayKey
+                            ? 'bg-[var(--blue-500)] text-white'
+                            : isSameMonth(d, calCursor) ? 'text-[var(--text-body)]' : 'text-[var(--slate-300)]'"
+                    >
+                        {{ dayNum(d) }}
+                    </span>
+                    <button
+                        v-for="t in tasksByDate[gregKey(d)] ?? []"
+                        :key="t.id"
+                        class="mb-1 block w-full truncate rounded-md px-1.5 py-1 text-start text-[9.5px] font-bold"
+                        :class="t.is_completed
+                            ? 'bg-[var(--success-50)] text-[var(--success-500)] line-through'
+                            : t.is_delayed
+                              ? 'bg-[var(--danger-50)] text-[var(--danger-500)]'
+                              : 'text-white'"
+                        :style="!t.is_completed && !t.is_delayed ? { background: t.project?.color ?? 'var(--blue-500)' } : {}"
+                        :title="t.title"
+                        @click="openTask(t.id)"
+                    >
+                        {{ t.title }}
+                    </button>
+                </div>
+            </div>
+        </div>
         <TaskGroups v-else :tasks="tasks" show-project @open="openTask" />
 
         <RecurrencesModal :open="recurrencesOpen" :projects="projects" @close="recurrencesOpen = false" />

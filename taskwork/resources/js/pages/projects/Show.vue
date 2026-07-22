@@ -93,6 +93,20 @@ const openFiles = async () => {
     }
 };
 
+/* «جلسه آنلاین» — ad-hoc Jitsi room per project */
+const meetOpen = ref(false);
+const meetCopied = ref(false);
+const meetUrl = computed(() => `https://meet.jit.si/taskwork-${project.value.id}-${encodeURIComponent(project.value.name.replace(/\s+/g, '-'))}`);
+const copyMeetUrl = async () => {
+    try {
+        await navigator.clipboard.writeText(meetUrl.value);
+        meetCopied.value = true;
+        setTimeout(() => (meetCopied.value = false), 2000);
+    } catch {
+        /* clipboard unavailable */
+    }
+};
+
 const FILTERS: { value: string; label: string }[] = [
     { value: 'open', label: 'کارهای انجام نشده' },
     { value: 'done', label: 'انجام شده' },
@@ -149,10 +163,41 @@ const FILTERS: { value: string; label: string }[] = [
                         </button>
                     </div>
                 </div>
-                <Button variant="outline" size="sm" disabled title="فاز ۶">
-                    <Video class="h-3.5 w-3.5" />
-                    جلسه آنلاین
-                </Button>
+                <div class="relative">
+                    <Button variant="outline" size="sm" @click="meetOpen = !meetOpen">
+                        <Video class="h-3.5 w-3.5" />
+                        جلسه آنلاین
+                    </Button>
+                    <div
+                        v-if="meetOpen"
+                        class="absolute end-0 top-10 z-30 w-72 rounded-xl border border-[var(--border-subtle)] bg-white p-3 shadow-lg"
+                        dir="rtl"
+                    >
+                        <p class="mb-2 text-[11px] font-bold leading-5 text-[var(--text-body)]">
+                            جلسه ویدئویی این پروژه (Jitsi Meet):
+                        </p>
+                        <p class="mb-2 truncate rounded-lg bg-[var(--slate-50)] px-2 py-1.5 text-[10px] text-[var(--text-muted)]" dir="ltr">
+                            {{ meetUrl }}
+                        </p>
+                        <div class="flex gap-2">
+                            <a
+                                :href="meetUrl"
+                                target="_blank"
+                                rel="noopener"
+                                class="flex-1 rounded-lg bg-[var(--blue-500)] py-1.5 text-center text-[11px] font-bold text-white hover:bg-[var(--blue-600)]"
+                                @click="meetOpen = false"
+                            >
+                                ورود به جلسه
+                            </a>
+                            <button
+                                class="flex-1 rounded-lg border border-[var(--border-default)] py-1.5 text-[11px] font-bold text-[var(--text-body)] hover:border-[var(--blue-400)]"
+                                @click="copyMeetUrl"
+                            >
+                                {{ meetCopied ? '✓ کپی شد' : 'کپی لینک' }}
+                            </button>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -177,8 +222,16 @@ const FILTERS: { value: string; label: string }[] = [
 
         <!-- tab: گروه پروژه — chat (phase 3) + live stats panel -->
         <div v-if="tab === 'group'" class="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            <div class="rounded-2xl border border-[var(--border-subtle)] bg-white py-20 text-center text-sm text-[var(--text-muted)] lg:col-span-2">
-                چتِ گروه پروژه در فاز ۳ (Real-time) فعال می‌شود.
+            <div class="grid place-items-center rounded-2xl border border-[var(--border-subtle)] bg-white py-20 lg:col-span-2">
+                <div class="flex flex-col items-center gap-3 text-center">
+                    <p class="text-sm text-[var(--text-muted)]">گفتگوی گروهی این پروژه در بخش «گفتگو» در جریان است.</p>
+                    <Link
+                        :href="route('chat.index', { project: project.id })"
+                        class="rounded-full bg-[var(--blue-500)] px-5 py-2 text-xs font-bold text-white hover:bg-[var(--blue-600)]"
+                    >
+                        ورود به گروه پروژه
+                    </Link>
+                </div>
             </div>
             <ProjectStatsPanel :stats="stats" />
         </div>

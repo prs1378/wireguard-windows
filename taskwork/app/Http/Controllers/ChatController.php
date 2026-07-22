@@ -60,9 +60,18 @@ class ChatController extends Controller
         $active = null;
         $messages = [];
 
-        if ($request->filled('c')) {
+        // «گروه پروژه» deep-link: /chat?project={id} opens the project conversation.
+        $activeId = $request->integer('c');
+        if ($activeId === 0 && $request->filled('project')) {
+            $activeId = (int) Conversation::query()
+                ->where('type', 'project')
+                ->where('project_id', $request->integer('project'))
+                ->value('id');
+        }
+
+        if ($activeId > 0) {
             $conversation = Conversation::query()
-                ->whereKey($request->integer('c'))
+                ->whereKey($activeId)
                 ->whereHas('participants', fn ($q) => $q->where('user_id', $user->id))
                 ->with('participants.user')
                 ->first();
@@ -97,6 +106,9 @@ class ChatController extends Controller
                         : ($conversation->color ?? '#2b90d9'),
                     'participants_count' => $conversation->participants->count(),
                     'other_user_id' => $other?->id,
+                    'pinned' => $conversation->pinned_message_id === null
+                        ? null
+                        : $conversation->messages()->whereKey($conversation->pinned_message_id)->value('body'),
                     'reads' => $conversation->participants
                         ->map(fn ($p) => ['user_id' => $p->user_id, 'last_read_message_id' => $p->last_read_message_id])
                         ->values(),

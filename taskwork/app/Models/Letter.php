@@ -52,6 +52,11 @@ class Letter extends Model
         return $this->hasMany(LetterRecipient::class);
     }
 
+    public function recipients(): HasMany
+    {
+        return $this->hasMany(LetterRecipient::class);
+    }
+
     public function fromUser(): BelongsTo
     {
         return $this->belongsTo(User::class);

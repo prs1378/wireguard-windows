@@ -36,6 +36,8 @@ export interface TaskRowData {
     comments_count?: number;
     attachments_count?: number;
     last_comment?: { body: string; author: string | null } | null;
+    labels?: { id: number; title: string; color: string }[];
+    completed_day_label?: string | null;
 }
 
 export interface ChecklistItemData {

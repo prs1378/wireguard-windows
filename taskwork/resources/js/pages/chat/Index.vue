@@ -171,6 +171,11 @@ const pickFile = (event: Event) => {
 };
 
 /* read ticks: everyone else has read up to my message id? */
+const toTask = (m: MessageRow) => {
+    if (!props.active) return;
+    router.post(route('messages.toTask', [props.active.id, m.id]), {}, { preserveScroll: true });
+};
+
 const seenByOthers = (m: MessageRow) =>
     (props.active?.reads ?? [])
         .filter((r) => r.user_id !== me.value?.id)
@@ -327,9 +332,14 @@ const submitGroup = () =>
                                         <span :class="seenByOthers(m) ? 'text-[var(--blue-100)]' : 'text-white/50'">✓✓</span>
                                     </div>
                                 </div>
-                                <button class="mt-0.5 text-[9.5px] font-bold text-[var(--slate-400)] hover:text-[var(--blue-500)]" @click="replyTo = m">
-                                    پاسخ
-                                </button>
+                                <span class="ms-2 inline-flex gap-2">
+                                    <button
+                                        v-if="active.type === 'project' && !m.task_id && m.body"
+                                        class="mt-0.5 text-[9.5px] font-bold text-[var(--blue-500)] hover:text-[var(--blue-700)]"
+                                        @click="toTask(m)"
+                                    >+ وظیفه</button>
+                                    <span v-if="m.task_id" class="mt-0.5 text-[9.5px] font-black text-[var(--success-500)]">✓ تبدیل به وظیفه شد</span>
+                                </span>
                             </div>
 
                             <!-- others: inline-end, white -->
@@ -353,9 +363,17 @@ const submitGroup = () =>
                                         </a>
                                         <div class="mt-0.5 text-end text-[9px] text-[var(--slate-400)]">{{ m.time }}</div>
                                     </div>
-                                    <button class="mt-0.5 text-[9.5px] font-bold text-[var(--slate-400)] hover:text-[var(--blue-500)]" @click="replyTo = m">
-                                        پاسخ
-                                    </button>
+                                    <span class="inline-flex gap-2">
+                                        <button class="mt-0.5 text-[9.5px] font-bold text-[var(--slate-400)] hover:text-[var(--blue-500)]" @click="replyTo = m">
+                                            پاسخ
+                                        </button>
+                                        <button
+                                            v-if="active.type === 'project' && !m.task_id && m.body"
+                                            class="mt-0.5 text-[9.5px] font-bold text-[var(--blue-500)] hover:text-[var(--blue-700)]"
+                                            @click="toTask(m)"
+                                        >+ وظیفه</button>
+                                        <span v-if="m.task_id" class="mt-0.5 text-[9.5px] font-black text-[var(--success-500)]">✓ وظیفه</span>
+                                    </span>
                                 </div>
                                 <UserAvatar :initials="m.user?.initials" :color="m.user?.avatar_color" :size="24" />
                             </div>

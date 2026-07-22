@@ -64,7 +64,7 @@ class ProjectController extends Controller
         $tasks = $project->tasks()
             ->when($filter === 'open', fn ($q) => $q->open())
             ->when($filter === 'done', fn ($q) => $q->completed())
-            ->with(['assignees', 'comments.user'])
+            ->with(['assignees', 'labels', 'comments.user'])
             ->withCount(['checklistItems', 'comments', 'attachments'])
             ->withCount(['checklistItems as checklist_items_done_count' => fn ($q) => $q->where('is_done', true)])
             ->orderByRaw('completed_at is null desc')

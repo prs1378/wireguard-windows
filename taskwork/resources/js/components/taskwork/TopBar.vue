@@ -28,6 +28,51 @@ const onlineCount = computed(() => coworkers.value.filter((c) => c.online).lengt
 
 const chatBadge = computed(() => Number(page.props.unreadChats ?? 0));
 
+/* global search */
+interface SearchResults {
+    tasks: { id: number; title: string }[];
+    projects: { id: number; name: string; color: string }[];
+    messages: { id: number; conversation_id: number; body: string }[];
+}
+const searchQuery = ref('');
+const searchResults = ref<SearchResults | null>(null);
+let searchTimer: ReturnType<typeof setTimeout> | null = null;
+
+const onSearch = () => {
+    if (searchTimer) clearTimeout(searchTimer);
+    const q = searchQuery.value.trim();
+    if (q.length < 2) {
+        searchResults.value = null;
+        return;
+    }
+    searchTimer = setTimeout(async () => {
+        try {
+            const res = await fetch(route('search') + '?q=' + encodeURIComponent(q), { headers: { Accept: 'application/json' } });
+            if (res.ok) searchResults.value = await res.json();
+        } catch {
+            /* ignore */
+        }
+    }, 300);
+};
+
+const clearSearch = () => {
+    searchQuery.value = '';
+    searchResults.value = null;
+};
+
+const goProject = (id: number) => {
+    clearSearch();
+    router.get(route('projects.show', id));
+};
+const goMessage = (conversationId: number) => {
+    clearSearch();
+    router.get(route('chat.index'), { c: conversationId });
+};
+const goTasks = () => {
+    clearSearch();
+    router.get(route('tasks.index'));
+};
+
 /* notifications */
 interface NotificationItem {
     id: string;
@@ -119,10 +164,54 @@ function switchWorkspace(id: number) {
                 <div class="flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-[color:var(--slate-400)]">
                     <Search class="h-[15px] w-[15px] flex-none" />
                     <input
+                        v-model="searchQuery"
                         type="text"
                         placeholder="جستجو"
                         class="w-full border-none bg-transparent text-[12.5px] text-white outline-none placeholder:text-[color:var(--slate-400)]"
+                        @input="onSearch"
+                        @keydown.escape="clearSearch"
                     />
+                </div>
+
+                <div
+                    v-if="searchResults"
+                    class="absolute start-0 top-11 z-40 max-h-80 w-full overflow-y-auto rounded-xl border border-[color:var(--border-subtle)] bg-white p-1.5 shadow-lg"
+                    dir="rtl"
+                >
+                    <template v-if="searchResults.tasks.length">
+                        <div class="px-2 py-1 text-[10px] font-extrabold text-[color:var(--text-muted)]">وظایف</div>
+                        <button
+                            v-for="t in searchResults.tasks"
+                            :key="'t' + t.id"
+                            class="block w-full truncate rounded-lg px-2 py-1.5 text-start text-[11.5px] font-bold text-[color:var(--text-strong)] hover:bg-[color:var(--blue-50)]"
+                            @click="goTasks()"
+                        >{{ t.title }}</button>
+                    </template>
+                    <template v-if="searchResults.projects.length">
+                        <div class="px-2 py-1 text-[10px] font-extrabold text-[color:var(--text-muted)]">پروژه‌ها</div>
+                        <button
+                            v-for="p in searchResults.projects"
+                            :key="'p' + p.id"
+                            class="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-start text-[11.5px] font-bold text-[color:var(--text-strong)] hover:bg-[color:var(--blue-50)]"
+                            @click="goProject(p.id)"
+                        >
+                            <span class="h-2 w-2 rounded-full" :style="{ background: p.color }"></span>
+                            {{ p.name }}
+                        </button>
+                    </template>
+                    <template v-if="searchResults.messages.length">
+                        <div class="px-2 py-1 text-[10px] font-extrabold text-[color:var(--text-muted)]">پیام‌ها</div>
+                        <button
+                            v-for="m in searchResults.messages"
+                            :key="'m' + m.id"
+                            class="block w-full truncate rounded-lg px-2 py-1.5 text-start text-[11px] text-[color:var(--text-body)] hover:bg-[color:var(--blue-50)]"
+                            @click="goMessage(m.conversation_id)"
+                        >{{ m.body }}</button>
+                    </template>
+                    <div
+                        v-if="!searchResults.tasks.length && !searchResults.projects.length && !searchResults.messages.length"
+                        class="px-2 py-3 text-center text-[11px] text-[color:var(--text-muted)]"
+                    >نتیجه‌ای یافت نشد.</div>
                 </div>
             </div>
         </div>

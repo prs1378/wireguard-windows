@@ -15,7 +15,7 @@ class DashboardController extends Controller
         $user = $request->user();
 
         $withMeta = fn ($q) => $q
-            ->with(['project', 'assignees', 'comments.user'])
+            ->with(['project', 'assignees', 'labels', 'comments.user'])
             ->withCount(['checklistItems', 'comments', 'attachments'])
             ->withCount(['checklistItems as checklist_items_done_count' => fn ($qq) => $qq->where('is_done', true)]);
 

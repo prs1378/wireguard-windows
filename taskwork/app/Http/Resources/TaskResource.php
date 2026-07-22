@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Task;
 use App\Support\Jalali;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -9,7 +10,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * Row-level task payload for lists and board cards.
  *
- * @mixin \App\Models\Task
+ * @mixin Task
  */
 class TaskResource extends JsonResource
 {
@@ -48,6 +49,15 @@ class TaskResource extends JsonResource
                 'name' => $this->project->name,
                 'color' => $this->project->color,
             ]),
+            'labels' => $this->whenLoaded('labels', fn () => $this->labels->map(fn ($l) => [
+                'id' => $l->id,
+                'title' => $l->title,
+                'color' => $l->color,
+            ])),
+            'completed_day_label' => $this->when(
+                $this->completed_at !== null,
+                fn () => Jalali::dayLabel($this->completed_at),
+            ),
             'assignees' => $this->whenLoaded('assignees', fn () => $this->assignees->map(fn ($u) => [
                 'id' => $u->id,
                 'name' => $u->name,

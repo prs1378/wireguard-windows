@@ -31,6 +31,8 @@ class StoreTaskRequest extends FormRequest
             'assignee_ids.*' => ['integer', 'exists:users,id'],
             'completer_ids' => ['array'],
             'completer_ids.*' => ['integer', 'exists:users,id'],
+            'label_ids' => ['array'],
+            'label_ids.*' => ['integer', 'exists:labels,id'],
             'checklist' => ['array'],
             'checklist.*' => ['string', 'max:190'],
             'attachments' => ['array', 'max:10'],

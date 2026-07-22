@@ -57,6 +57,7 @@ class TaskController extends Controller
                 $assignee->notify(new TaskAssigned($task, $user->name));
             }
             $task->completers()->sync(collect($data['completer_ids'] ?? [])->unique()->all());
+            $task->labels()->sync(collect($data['label_ids'] ?? [])->unique()->all());
 
             foreach (array_values($data['checklist'] ?? []) as $position => $title) {
                 $task->checklistItems()->create(['title' => $title, 'position' => $position]);
@@ -113,6 +114,10 @@ class TaskController extends Controller
 
             if (array_key_exists('completer_ids', $data)) {
                 $task->completers()->sync(collect($data['completer_ids'])->unique()->all());
+            }
+
+            if (array_key_exists('label_ids', $data)) {
+                $task->labels()->sync(collect($data['label_ids'])->unique()->all());
             }
         });
 

@@ -10,7 +10,7 @@ import { faNum } from '@/lib/fa';
 import type { SharedData } from '@/types';
 import type { ProjectData, TaskRowData } from '@/types/taskwork';
 import { Link, router, usePage } from '@inertiajs/vue3';
-import { ArrowRight, Plus, Printer, UserPlus, Video } from 'lucide-vue-next';
+import { ArrowRight, FolderOpen, Paperclip, Plus, Printer, UserPlus, Video } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 const props = defineProps<{
@@ -70,6 +70,28 @@ const addMember = (userId: number) => {
 const nonMembers = computed(() =>
     coworkers.value.filter((c) => !(project.value.members ?? []).some((m) => m.user_id === c.id)),
 );
+
+/* files gallery */
+interface FileRow {
+    id: number;
+    original_name: string;
+    mime: string;
+    size: number;
+    uploader: string | null;
+    time: string | null;
+    url: string;
+}
+const filesOpen = ref(false);
+const files = ref<FileRow[]>([]);
+const openFiles = async () => {
+    filesOpen.value = true;
+    try {
+        const res = await fetch(route('projects.files', project.value.id), { headers: { Accept: 'application/json' } });
+        if (res.ok) files.value = await res.json();
+    } catch {
+        /* ignore */
+    }
+};
 
 const FILTERS: { value: string; label: string }[] = [
     { value: 'open', label: 'کارهای انجام نشده' },
@@ -176,6 +198,10 @@ const FILTERS: { value: string; label: string }[] = [
                     <Plus class="h-3.5 w-3.5" />
                     ایجاد وظیفه
                 </Button>
+                <Button size="sm" variant="outline" @click="openFiles">
+                    <FolderOpen class="h-3.5 w-3.5" />
+                    مشاهده فایل‌ها
+                </Button>
                 <span class="ms-auto text-[11px] text-[var(--text-muted)]">{{ faNum(tasks.length) }} وظیفه</span>
                 <Printer class="h-4 w-4 text-[var(--slate-300)]" />
             </div>
@@ -192,6 +218,29 @@ const FILTERS: { value: string; label: string }[] = [
             @open="openTask"
             @create="openCreateInColumn"
         />
+
+        <!-- files gallery -->
+        <div v-if="filesOpen" class="fixed inset-0 z-[70] grid place-items-center bg-black/40 p-4" @click.self="filesOpen = false">
+            <div class="max-h-[80vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5" dir="rtl">
+                <div class="mb-3 flex items-center justify-between">
+                    <b class="text-sm text-[var(--text-strong)]">فایل‌های پروژه «{{ project.name }}»</b>
+                    <button class="text-[var(--slate-400)]" @click="filesOpen = false">✕</button>
+                </div>
+                <div v-if="files.length === 0" class="py-10 text-center text-xs text-[var(--text-muted)]">فایلی در این پروژه نیست.</div>
+                <ul class="flex flex-col gap-1.5">
+                    <li v-for="f in files" :key="f.id">
+                        <a
+                            :href="f.url"
+                            class="flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] px-3 py-2 text-xs font-bold text-[var(--text-body)] hover:border-[var(--blue-400)]"
+                        >
+                            <Paperclip class="h-3.5 w-3.5 flex-none text-[var(--slate-400)]" />
+                            <span class="min-w-0 flex-1 truncate">{{ f.original_name }}</span>
+                            <span class="flex-none text-[10px] text-[var(--text-muted)]">{{ f.uploader }} · {{ f.time }}</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
 
         <TaskModal
             :open="modalOpen"

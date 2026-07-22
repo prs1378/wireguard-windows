@@ -90,6 +90,14 @@ const priorityChip = (): { label: string; bg: string; color: string } | null => 
                 </span>
 
                 <span
+                    v-for="l in task.labels ?? []"
+                    :key="'lb' + l.id"
+                    class="rounded-full px-2 py-px text-[10px] font-bold text-white"
+                    :style="{ background: l.color }"
+                >
+                    {{ l.title }}
+                </span>
+                <span
                     v-if="task.is_delayed"
                     class="rounded-full bg-[var(--danger-50)] px-2 py-px text-[10px] font-bold text-[var(--danger-500)]"
                 >

@@ -29,6 +29,7 @@ const props = defineProps<{
     defaultProjectId?: number | null;
     /** Preselected board column (create-from-column on the board). */
     defaultColumnId?: number | null;
+    labels?: { id: number; title: string; color: string }[];
 }>();
 
 const emit = defineEmits<{ (e: 'close'): void; (e: 'saved'): void }>();
@@ -52,6 +53,7 @@ const form = useForm({
     completer_ids: [] as number[],
     checklist: [] as string[],
     attachments: [] as File[],
+    label_ids: [] as number[],
 });
 
 const showDescription = ref(false);
@@ -305,6 +307,21 @@ const isCreate = computed(() => props.taskId === null);
                             <label class="mb-1 block text-xs font-bold text-[var(--text-muted)]">مهلت انجام</label>
                             <JalaliDatePicker v-model="form.due_date" />
                         </div>
+                    </div>
+
+                    <div v-if="labels?.length" class="flex flex-wrap items-center gap-1.5">
+                        <span class="text-xs font-bold text-[var(--text-muted)]">برچسب‌ها:</span>
+                        <button
+                            v-for="l in labels"
+                            :key="'lbl' + l.id"
+                            type="button"
+                            class="chip"
+                            :class="{ active: form.label_ids.includes(l.id) }"
+                            @click="form.label_ids = form.label_ids.includes(l.id) ? form.label_ids.filter((x) => x !== l.id) : [...form.label_ids, l.id]"
+                        >
+                            <span class="h-2 w-2 rounded-full" :style="{ background: l.color }"></span>
+                            {{ l.title }}
+                        </button>
                     </div>
 
                     <div v-if="projects?.length" class="flex flex-wrap items-center gap-1.5">

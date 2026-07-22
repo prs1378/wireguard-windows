@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Resources\TaskResource;
+use App\Models\Label;
 use App\Models\Project;
 use App\Models\Task;
 use Illuminate\Http\Request;
@@ -20,15 +21,34 @@ class TasksPageController extends Controller
         $user = $request->user();
 
         $query = Task::query()
-            ->with(['project', 'assignees', 'comments.user'])
+            ->with(['project', 'assignees', 'labels', 'comments.user'])
             ->withCount(['checklistItems', 'comments', 'attachments'])
             ->withCount(['checklistItems as checklist_items_done_count' => fn ($q) => $q->where('is_done', true)]);
 
+        if ($request->filled('label')) {
+            $query->whereHas('labels', fn ($q) => $q->whereKey($request->integer('label')));
+        }
+
+        if ($request->filled('project')) {
+            $query->where('project_id', $request->integer('project'));
+        }
+
+        $sort = $request->string('sort', 'default')->toString();
+        $order = function ($q) use ($sort) {
+            return match ($sort) {
+                'weight' => $q->orderByDesc('weight')->orderByDesc('id'),
+                'due' => $q->orderByRaw('due_date is null')->orderBy('due_date'),
+                default => $q->orderBy('due_date')->orderByDesc('id'),
+            };
+        };
+
         $tasks = match ($tab) {
-            'followups' => $query->followUpsOf($user)
-                ->orderBy('due_date')->orderByDesc('id')->get(),
-            default => $query->assignedTo($user)->open()
-                ->orderBy('due_date')->orderByDesc('id')->get(),
+            'followups' => $order($query->followUpsOf($user))->get(),
+            'daily' => $query->completed()
+                ->where(fn ($q) => $q->where('creator_id', $user->id)
+                    ->orWhereHas('assignees', fn ($qq) => $qq->whereKey($user->id)))
+                ->latest('completed_at')->limit(120)->get(),
+            default => $order($query->assignedTo($user)->open())->get(),
         };
 
         $projects = Project::query()
@@ -48,6 +68,12 @@ class TasksPageController extends Controller
             'tab' => $tab,
             'tasks' => TaskResource::collection($tasks),
             'projects' => $projects,
+            'labels' => Label::orderBy('title')->get(['id', 'title', 'color']),
+            'filters' => [
+                'label' => $request->integer('label') ?: null,
+                'project' => $request->integer('project') ?: null,
+                'sort' => $sort,
+            ],
         ]);
     }
 }

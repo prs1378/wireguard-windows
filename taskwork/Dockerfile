@@ -4,7 +4,9 @@
 FROM composer:2 AS vendor
 WORKDIR /app
 COPY composer.json composer.lock ./
-RUN composer install --no-dev --no-interaction --no-progress --no-scripts --prefer-dist
+# ext-pcntl (needed by horizon) lives in the runtime image, not in the
+# composer build image — skip the platform check for it here.
+RUN composer install --no-dev --no-interaction --no-progress --no-scripts --prefer-dist --ignore-platform-req=ext-pcntl
 COPY . .
 RUN composer dump-autoload --optimize --no-dev
 

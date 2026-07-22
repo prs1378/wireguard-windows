@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\BoardColumnController;
+use App\Http\Controllers\ChatController;
+use App\Http\Controllers\MessageController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectMemberController;
 use App\Http\Controllers\TaskController;
@@ -29,7 +31,12 @@ Route::middleware('auth')->group(function () {
     Route::post('workspaces/{workspace}/switch', [WorkspaceController::class, 'switch'])->name('workspaces.switch');
 
     Route::get('dashboard', fn () => Inertia::render('Dashboard'))->name('dashboard');
-    Route::get('chat', fn () => Inertia::render('chat/Index'))->name('chat.index');
+    Route::get('chat', [ChatController::class, 'index'])->name('chat.index');
+    Route::post('chat/direct', [ChatController::class, 'openDirect'])->name('chat.direct');
+    Route::post('chat/groups', [ChatController::class, 'storeGroup'])->name('chat.groups.store');
+    Route::post('conversations/{conversation}/messages', [MessageController::class, 'store'])->name('messages.store');
+    Route::get('conversations/{conversation}/messages/older', [MessageController::class, 'older'])->name('messages.older');
+    Route::get('conversations/{conversation}/messages/{message}/download', [MessageController::class, 'download'])->name('messages.download');
     Route::get('projects', [ProjectController::class, 'index'])->name('projects.index');
     Route::post('projects', [ProjectController::class, 'store'])->name('projects.store');
     Route::get('projects/{project}', [ProjectController::class, 'show'])->name('projects.show');

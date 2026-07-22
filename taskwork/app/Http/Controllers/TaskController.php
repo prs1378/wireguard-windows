@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Tasks\CompleteTask;
 use App\Actions\Tasks\MoveTask;
+use App\Events\TaskMoved;
 use App\Http\Requests\StoreTaskRequest;
 use App\Http\Resources\TaskDetailResource;
 use App\Models\BoardColumn;
@@ -143,7 +144,16 @@ class TaskController extends Controller
         $column = BoardColumn::findOrFail($validated['board_column_id']);
         abort_unless($column->project_id === $task->project_id, 422);
 
+        $fromColumnId = $task->board_column_id;
         $action->handle($task, $column->id, $validated['position']);
+
+        broadcast(new TaskMoved(
+            $task->project_id,
+            $task->id,
+            $fromColumnId,
+            $column->id,
+            $validated['position'],
+        ))->toOthers();
 
         return back();
     }

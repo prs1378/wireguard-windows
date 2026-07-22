@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { router } from '@inertiajs/vue3';
 import UserAvatar from '@/components/taskwork/UserAvatar.vue';
 import type { SharedData } from '@/types';
 import { usePage } from '@inertiajs/vue3';
@@ -6,6 +7,11 @@ import { computed } from 'vue';
 
 const props = defineProps<{ open: boolean }>();
 const emit = defineEmits<{ (e: 'close'): void }>();
+
+const openDirect = (userId: number) => {
+    emit('close');
+    router.post(route('chat.direct'), { user_id: userId });
+};
 
 const page = usePage<SharedData>();
 const coworkers = computed(() => page.props.coworkers ?? []);
@@ -35,6 +41,7 @@ const coworkers = computed(() => page.props.coworkers ?? []);
                             :key="coworker.id"
                             type="button"
                             class="flex w-full items-center gap-[9px] rounded-[9px] px-1.5 py-[5px] text-start hover:bg-[color:var(--slate-50)]"
+                            @click="openDirect(coworker.id)"
                         >
                             <UserAvatar
                                 :initials="coworker.initials"

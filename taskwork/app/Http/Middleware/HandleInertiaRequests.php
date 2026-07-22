@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -52,6 +53,7 @@ class HandleInertiaRequests extends Middleware
                 ->get(['workspaces.id', 'name', 'slug'])
                 ->map(fn (Workspace $w) => ['id' => $w->id, 'name' => $w->name, 'slug' => $w->slug]),
             'coworkers' => fn () => $this->coworkers($workspace),
+            'unreadChats' => fn () => $this->unreadChats($user, $workspace),
         ]);
     }
 
@@ -74,6 +76,26 @@ class HandleInertiaRequests extends Middleware
             'role' => $membership?->role,
             'job_title' => $membership?->job_title,
         ];
+    }
+
+    /**
+     * Total unread chat messages for the topbar/nav badge.
+     */
+    private function unreadChats(?User $user, ?Workspace $workspace): int
+    {
+        if ($user === null || $workspace === null) {
+            return 0;
+        }
+
+        return (int) DB::table('conversation_users')
+            ->join('conversations', 'conversations.id', '=', 'conversation_users.conversation_id')
+            ->join('messages', 'messages.conversation_id', '=', 'conversations.id')
+            ->where('conversation_users.user_id', $user->id)
+            ->where('conversations.workspace_id', $workspace->id)
+            ->whereNull('messages.deleted_at')
+            ->whereColumn('messages.id', '>', DB::raw('coalesce(conversation_users.last_read_message_id, 0)'))
+            ->where(fn ($q) => $q->whereNull('messages.user_id')->orWhere('messages.user_id', '!=', $user->id))
+            ->count();
     }
 
     /**

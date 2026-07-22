@@ -25,8 +25,7 @@ const coworkers = computed(() => page.props.coworkers ?? []);
 
 const onlineCount = computed(() => coworkers.value.filter((c) => c.online).length);
 
-/** Unread chat badge — stub until the chat phase. */
-const chatBadge = 0;
+const chatBadge = computed(() => Number(page.props.unreadChats ?? 0));
 
 function switchWorkspace(id: number) {
     if (currentWorkspace.value?.id === id) {

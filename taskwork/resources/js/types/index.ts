@@ -63,6 +63,7 @@ export interface SharedData {
     currentWorkspace?: Workspace | null;
     workspaces?: Workspace[];
     coworkers?: Coworker[];
+    unreadChats?: number;
     ziggy: {
         location: string;
         url: string;

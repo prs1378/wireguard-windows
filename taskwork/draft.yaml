@@ -1,0 +1,302 @@
+# TaskWork — Laravel Blueprint draft v2
+# Based on draft.yaml (v1, user-supplied) + the data-model audit (taskwork-docs/review/data-model-audit.md).
+# Scope: models + migrations + factories only (no controllers).
+#
+# v2 changes vs v1:
+# - ORDER FIX: TaskRecurrence moved before Task (Task.recurrence_id FK), Message moved before
+#   ConversationUser (last_read_message_id FK). v1 order breaks `migrate:fresh`.
+# - NEW: ProjectMember (explicit pivot with role manager/member — completion rule needs it).
+#   Project.belongsToMany:User removed in favor of it.
+# - NEW: PollVote, TaskView, PresenceSession, LetterRecipient (UI needs them; see audit §A).
+# - Letter: to_users/cc json replaced by LetterRecipient pivot; + jalali serial fields
+#   + forwarded_from_id; unique(workspace_id, number).
+# - Conversation: + pinned_message_id (no FK — circular, constraint added in manual migration),
+#   + direct_key (uniqueness of direct chats), + color (group avatar color).
+# - WorkspaceInvitation: multi-use (drop used_by; + role, uses_count).
+# - Task: + index(workspace_id, completed_at) for "انجام شده روزانه"/reports.
+# - MANUAL (outside Blueprint — migration add_taskwork_profile_fields_to_users & co.):
+#   users: mobile string:20 unique, email nullable, avatar, avatar_color string:7,
+#   last_seen_at timestamp nullable, softDeletes;
+#   unique indexes on task_user, label_task, customer_user pivots + index(user_id) on task_user;
+#   FK conversations.pinned_message_id -> messages after messages exists;
+#   notifications:table + spatie activitylog migrations.
+# - All dates stored Gregorian (display Jalali via Verta in resources).
+# - Multi-tenancy: every tenant model carries workspace_id (BelongsToWorkspace trait + global scope — added manually).
+# - Task completion permission: assignees may complete; workspace owner/admin and project
+#   managers may always complete; task_completers pivot = explicit per-task exception list.
+
+models:
+  Workspace:
+    name: string:120
+    slug: string:120 unique
+    logo: string nullable
+    owner_id: id foreign:users
+    relationships:
+      hasMany: WorkspaceMember, Project, Label, Note, Letter, Customer
+
+  WorkspaceMember:
+    workspace_id: id foreign
+    user_id: id foreign
+    job_title: string:120 nullable
+    role: enum:owner,admin,member default:member
+    status_message: string:190 nullable
+    indexes:
+      - unique: workspace_id, user_id
+
+  WorkspaceInvitation:
+    workspace_id: id foreign
+    token: string:64 unique
+    created_by: id foreign:users
+    role: enum:admin,member default:member
+    expires_at: timestamp
+    uses_count: integer default:0
+    revoked_at: timestamp nullable
+
+  Project:
+    workspace_id: id foreign
+    name: string:150
+    color: string:7
+    avatar_text: string:3
+    description: text nullable
+    is_archived: boolean default:false
+    created_by: id foreign:users
+    relationships:
+      hasMany: BoardColumn, Task, ProjectMember
+      hasOne: Conversation
+
+  ProjectMember:
+    project_id: id foreign
+    user_id: id foreign
+    role: enum:manager,member default:member
+    indexes:
+      - unique: project_id, user_id
+
+  BoardColumn:
+    project_id: id foreign
+    title: string:100
+    color: string:7
+    position: smallInteger
+    is_default: boolean default:false
+    indexes:
+      - index: project_id, position
+
+  TaskRecurrence:
+    workspace_id: id foreign
+    project_id: id foreign nullable
+    board_column_id: id foreign nullable
+    title: string:190
+    description: text nullable
+    weight: tinyInteger default:1
+    assignee_ids: json
+    frequency: enum:daily,weekly,monthly
+    time: time
+    days_of_week: json nullable
+    day_of_month: tinyInteger nullable
+    next_run_at: date
+    is_active: boolean default:true
+    created_by: id foreign:users
+
+  Task:
+    workspace_id: id foreign
+    project_id: id foreign nullable
+    board_column_id: id foreign nullable
+    creator_id: id foreign:users
+    title: string:190
+    description: text nullable
+    weight: tinyInteger default:1
+    priority: enum:normal,urgent,very_urgent default:normal
+    start_date: date nullable
+    due_date: date nullable
+    reminder_at: timestamp nullable
+    reminder_sent: boolean default:false
+    position: integer default:0
+    completed_at: timestamp nullable
+    completed_by: id foreign:users nullable
+    recurrence_id: id foreign:task_recurrences nullable
+    softDeletes
+    indexes:
+      - index: project_id, board_column_id, position
+      - index: workspace_id, due_date
+      - index: workspace_id, completed_at
+      - index: creator_id
+    relationships:
+      hasMany: ChecklistItem, TaskComment, TaskView
+      belongsToMany: User, Label
+      # assignees pivot: task_user (unique task_id,user_id added manually)
+
+  TaskCompleter:
+    task_id: id foreign
+    user_id: id foreign
+    indexes:
+      - unique: task_id, user_id
+
+  TaskView:
+    task_id: id foreign
+    user_id: id foreign
+    viewed_at: timestamp
+    indexes:
+      - index: task_id, user_id
+
+  ChecklistItem:
+    task_id: id foreign
+    title: string:190
+    is_done: boolean default:false
+    position: smallInteger default:0
+
+  TaskComment:
+    task_id: id foreign
+    user_id: id foreign
+    body: text
+    reply_to_id: id foreign:task_comments nullable
+
+  Label:
+    workspace_id: id foreign
+    title: string:80
+    color: string:7
+    relationships:
+      belongsToMany: Task
+
+  Conversation:
+    workspace_id: id foreign
+    type: enum:direct,group,project
+    name: string:150 nullable
+    avatar: string nullable
+    color: string:7 nullable
+    project_id: id foreign nullable unique
+    direct_key: string:80 nullable unique
+    pinned_message_id: unsignedBigInteger nullable
+    created_by: id foreign:users
+    relationships:
+      hasMany: Message
+
+  Message:
+    conversation_id: id foreign
+    user_id: id foreign:users nullable
+    type: enum:text,file,image,video,poll,system,task default:text
+    body: text nullable
+    reply_to_id: id foreign:messages nullable
+    task_id: id foreign nullable
+    meta: json nullable
+    edited_at: timestamp nullable
+    softDeletes
+    indexes:
+      - index: conversation_id, id
+
+  ConversationUser:
+    conversation_id: id foreign
+    user_id: id foreign
+    role: enum:owner,member default:member
+    last_read_message_id: id foreign:messages nullable
+    is_muted: boolean default:false
+    joined_at: timestamp
+    indexes:
+      - unique: conversation_id, user_id
+
+  PollVote:
+    message_id: id foreign
+    user_id: id foreign
+    option_index: tinyInteger
+    indexes:
+      - unique: message_id, user_id
+
+  Attachment:
+    attachable_type: string
+    attachable_id: unsignedBigInteger
+    uploader_id: id foreign:users
+    disk: string:40
+    path: string
+    original_name: string:190
+    mime: string:120
+    size: unsignedBigInteger
+    indexes:
+      - index: attachable_type, attachable_id
+
+  PresenceSession:
+    workspace_id: id foreign
+    user_id: id foreign
+    started_at: timestamp
+    ended_at: timestamp nullable
+    indexes:
+      - index: workspace_id, user_id, started_at
+
+  Note:
+    workspace_id: id foreign
+    user_id: id foreign
+    title: string:150 nullable
+    body: text
+    color: string:7
+    is_pinned: boolean default:false
+
+  Letter:
+    workspace_id: id foreign
+    number: string:30
+    year_jalali: smallInteger
+    seq: integer
+    subject: string:190
+    body: longText
+    from_user_id: id foreign:users
+    reply_to_id: id foreign:letters nullable
+    forwarded_from_id: id foreign:letters nullable
+    status: enum:draft,sent,archived default:sent
+    indexes:
+      - unique: workspace_id, number
+      - unique: workspace_id, year_jalali, seq
+    relationships:
+      hasMany: LetterRecipient
+
+  LetterRecipient:
+    letter_id: id foreign
+    user_id: id foreign
+    kind: enum:to,cc default:to
+    read_at: timestamp nullable
+    indexes:
+      - unique: letter_id, user_id
+
+  # ===== Customer files (CRM) =====
+  Customer:
+    workspace_id: id foreign
+    name: string:190
+    avatar_text: string:3
+    color: string:7
+    contact_name: string:150 nullable
+    phone: string:30 nullable
+    mobile: string:30 nullable
+    website: string:190 nullable
+    email: string:190 nullable
+    address: string nullable
+    status: enum:active,pending,inactive default:pending
+    owner_id: id foreign:users
+    tags: json nullable
+    contracts_value: unsignedBigInteger default:0
+    debt: unsignedBigInteger default:0
+    last_contact_at: timestamp nullable
+    relationships:
+      hasMany: CustomerActivity, CustomerMessage, Cheque
+      # visibility list: customer_user pivot (unique added manually)
+      belongsToMany: User
+
+  CustomerActivity:
+    customer_id: id foreign
+    user_id: id foreign
+    type: enum:call_in,call_out,meeting,note default:call_out
+    report: text
+    happened_at: timestamp
+    led_to_sale: boolean default:false
+    invoice_amount: unsignedBigInteger nullable
+    invoice_date: date nullable
+
+  CustomerMessage:
+    customer_id: id foreign
+    user_id: id foreign
+    body: text nullable
+    task_id: id foreign nullable
+    meta: json nullable
+
+  Cheque:
+    customer_id: id foreign
+    amount: unsignedBigInteger
+    due_date: date
+    status: enum:pending,passed,bounced default:pending
+    description: string nullable
+
+seeders: Workspace, Project, BoardColumn, Task, Conversation, Message, Customer

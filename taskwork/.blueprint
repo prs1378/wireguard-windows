@@ -1,0 +1,116 @@
+created:
+    - database/factories/WorkspaceFactory.php
+    - database/factories/WorkspaceMemberFactory.php
+    - database/factories/WorkspaceInvitationFactory.php
+    - database/factories/ProjectFactory.php
+    - database/factories/ProjectMemberFactory.php
+    - database/factories/BoardColumnFactory.php
+    - database/factories/TaskRecurrenceFactory.php
+    - database/factories/TaskFactory.php
+    - database/factories/TaskCompleterFactory.php
+    - database/factories/TaskViewFactory.php
+    - database/factories/ChecklistItemFactory.php
+    - database/factories/TaskCommentFactory.php
+    - database/factories/LabelFactory.php
+    - database/factories/ConversationFactory.php
+    - database/factories/MessageFactory.php
+    - database/factories/ConversationUserFactory.php
+    - database/factories/PollVoteFactory.php
+    - database/factories/AttachmentFactory.php
+    - database/factories/PresenceSessionFactory.php
+    - database/factories/NoteFactory.php
+    - database/factories/LetterFactory.php
+    - database/factories/LetterRecipientFactory.php
+    - database/factories/CustomerFactory.php
+    - database/factories/CustomerActivityFactory.php
+    - database/factories/CustomerMessageFactory.php
+    - database/factories/ChequeFactory.php
+    - database/migrations/2026_07_21_131034_create_workspaces_table.php
+    - database/migrations/2026_07_21_131035_create_workspace_members_table.php
+    - database/migrations/2026_07_21_131036_create_workspace_invitations_table.php
+    - database/migrations/2026_07_21_131037_create_projects_table.php
+    - database/migrations/2026_07_21_131038_create_project_members_table.php
+    - database/migrations/2026_07_21_131039_create_board_columns_table.php
+    - database/migrations/2026_07_21_131040_create_task_recurrences_table.php
+    - database/migrations/2026_07_21_131041_create_tasks_table.php
+    - database/migrations/2026_07_21_131042_create_task_completers_table.php
+    - database/migrations/2026_07_21_131043_create_task_views_table.php
+    - database/migrations/2026_07_21_131044_create_checklist_items_table.php
+    - database/migrations/2026_07_21_131045_create_task_comments_table.php
+    - database/migrations/2026_07_21_131046_create_labels_table.php
+    - database/migrations/2026_07_21_131047_create_conversations_table.php
+    - database/migrations/2026_07_21_131048_create_messages_table.php
+    - database/migrations/2026_07_21_131049_create_conversation_users_table.php
+    - database/migrations/2026_07_21_131050_create_poll_votes_table.php
+    - database/migrations/2026_07_21_131051_create_attachments_table.php
+    - database/migrations/2026_07_21_131052_create_presence_sessions_table.php
+    - database/migrations/2026_07_21_131053_create_notes_table.php
+    - database/migrations/2026_07_21_131054_create_letters_table.php
+    - database/migrations/2026_07_21_131055_create_letter_recipients_table.php
+    - database/migrations/2026_07_21_131056_create_customers_table.php
+    - database/migrations/2026_07_21_131057_create_customer_activities_table.php
+    - database/migrations/2026_07_21_131058_create_customer_messages_table.php
+    - database/migrations/2026_07_21_131059_create_cheques_table.php
+    - database/migrations/2026_07_21_131100_create_task_user_table.php
+    - database/migrations/2026_07_21_131101_create_label_task_table.php
+    - database/migrations/2026_07_21_131102_create_customer_user_table.php
+    - app/Models/Workspace.php
+    - app/Models/WorkspaceMember.php
+    - app/Models/WorkspaceInvitation.php
+    - app/Models/Project.php
+    - app/Models/ProjectMember.php
+    - app/Models/BoardColumn.php
+    - app/Models/TaskRecurrence.php
+    - app/Models/Task.php
+    - app/Models/TaskCompleter.php
+    - app/Models/TaskView.php
+    - app/Models/ChecklistItem.php
+    - app/Models/TaskComment.php
+    - app/Models/Label.php
+    - app/Models/Conversation.php
+    - app/Models/Message.php
+    - app/Models/ConversationUser.php
+    - app/Models/PollVote.php
+    - app/Models/Attachment.php
+    - app/Models/PresenceSession.php
+    - app/Models/Note.php
+    - app/Models/Letter.php
+    - app/Models/LetterRecipient.php
+    - app/Models/Customer.php
+    - app/Models/CustomerActivity.php
+    - app/Models/CustomerMessage.php
+    - app/Models/Cheque.php
+    - database/seeders/WorkspaceSeeder.php
+    - database/seeders/ProjectSeeder.php
+    - database/seeders/BoardColumnSeeder.php
+    - database/seeders/TaskSeeder.php
+    - database/seeders/ConversationSeeder.php
+    - database/seeders/MessageSeeder.php
+    - database/seeders/CustomerSeeder.php
+models:
+    Workspace: { name: 'string:120', slug: 'string:120 unique', logo: 'string nullable', owner_id: 'id foreign:users', relationships: { hasMany: 'WorkspaceMember, Project, Label, Note, Letter, Customer' } }
+    WorkspaceMember: { workspace_id: 'id foreign', user_id: 'id foreign', job_title: 'string:120 nullable', role: 'enum:owner,admin,member default:member', status_message: 'string:190 nullable', indexes: [{ unique: 'workspace_id, user_id' }] }
+    WorkspaceInvitation: { workspace_id: 'id foreign', token: 'string:64 unique', created_by: 'id foreign:users', role: 'enum:admin,member default:member', expires_at: timestamp, uses_count: 'integer default:0', revoked_at: 'timestamp nullable' }
+    Project: { workspace_id: 'id foreign', name: 'string:150', color: 'string:7', avatar_text: 'string:3', description: 'text nullable', is_archived: 'boolean default:false', created_by: 'id foreign:users', relationships: { hasMany: 'BoardColumn, Task, ProjectMember', hasOne: Conversation } }
+    ProjectMember: { project_id: 'id foreign', user_id: 'id foreign', role: 'enum:manager,member default:member', indexes: [{ unique: 'project_id, user_id' }] }
+    BoardColumn: { project_id: 'id foreign', title: 'string:100', color: 'string:7', position: smallInteger, is_default: 'boolean default:false', indexes: [{ index: 'project_id, position' }] }
+    TaskRecurrence: { workspace_id: 'id foreign', project_id: 'id foreign nullable', board_column_id: 'id foreign nullable', title: 'string:190', description: 'text nullable', weight: 'tinyInteger default:1', assignee_ids: json, frequency: 'enum:daily,weekly,monthly', time: time, days_of_week: 'json nullable', day_of_month: 'tinyInteger nullable', next_run_at: date, is_active: 'boolean default:true', created_by: 'id foreign:users' }
+    Task: { workspace_id: 'id foreign', project_id: 'id foreign nullable', board_column_id: 'id foreign nullable', creator_id: 'id foreign:users', title: 'string:190', description: 'text nullable', weight: 'tinyInteger default:1', priority: 'enum:normal,urgent,very_urgent default:normal', start_date: 'date nullable', due_date: 'date nullable', reminder_at: 'timestamp nullable', reminder_sent: 'boolean default:false', position: 'integer default:0', completed_at: 'timestamp nullable', completed_by: 'id foreign:users nullable', recurrence_id: 'id foreign:task_recurrences nullable', softdeletes: softDeletes, indexes: [{ index: 'project_id, board_column_id, position' }, { index: 'workspace_id, due_date' }, { index: 'workspace_id, completed_at' }, { index: creator_id }], relationships: { hasMany: 'ChecklistItem, TaskComment, TaskView', belongsToMany: 'User, Label' } }
+    TaskCompleter: { task_id: 'id foreign', user_id: 'id foreign', indexes: [{ unique: 'task_id, user_id' }] }
+    TaskView: { task_id: 'id foreign', user_id: 'id foreign', viewed_at: timestamp, indexes: [{ index: 'task_id, user_id' }] }
+    ChecklistItem: { task_id: 'id foreign', title: 'string:190', is_done: 'boolean default:false', position: 'smallInteger default:0' }
+    TaskComment: { task_id: 'id foreign', user_id: 'id foreign', body: text, reply_to_id: 'id foreign:task_comments nullable' }
+    Label: { workspace_id: 'id foreign', title: 'string:80', color: 'string:7', relationships: { belongsToMany: Task } }
+    Conversation: { workspace_id: 'id foreign', type: 'enum:direct,group,project', name: 'string:150 nullable', avatar: 'string nullable', color: 'string:7 nullable', project_id: 'id foreign nullable unique', direct_key: 'string:80 nullable unique', pinned_message_id: 'unsignedBigInteger nullable', created_by: 'id foreign:users', relationships: { hasMany: Message } }
+    Message: { conversation_id: 'id foreign', user_id: 'id foreign:users nullable', type: 'enum:text,file,image,video,poll,system,task default:text', body: 'text nullable', reply_to_id: 'id foreign:messages nullable', task_id: 'id foreign nullable', meta: 'json nullable', edited_at: 'timestamp nullable', softdeletes: softDeletes, indexes: [{ index: 'conversation_id, id' }] }
+    ConversationUser: { conversation_id: 'id foreign', user_id: 'id foreign', role: 'enum:owner,member default:member', last_read_message_id: 'id foreign:messages nullable', is_muted: 'boolean default:false', joined_at: timestamp, indexes: [{ unique: 'conversation_id, user_id' }] }
+    PollVote: { message_id: 'id foreign', user_id: 'id foreign', option_index: tinyInteger, indexes: [{ unique: 'message_id, user_id' }] }
+    Attachment: { attachable_type: string, attachable_id: unsignedBigInteger, uploader_id: 'id foreign:users', disk: 'string:40', path: string, original_name: 'string:190', mime: 'string:120', size: unsignedBigInteger, indexes: [{ index: 'attachable_type, attachable_id' }] }
+    PresenceSession: { workspace_id: 'id foreign', user_id: 'id foreign', started_at: timestamp, ended_at: 'timestamp nullable', indexes: [{ index: 'workspace_id, user_id, started_at' }] }
+    Note: { workspace_id: 'id foreign', user_id: 'id foreign', title: 'string:150 nullable', body: text, color: 'string:7', is_pinned: 'boolean default:false' }
+    Letter: { workspace_id: 'id foreign', number: 'string:30', year_jalali: smallInteger, seq: integer, subject: 'string:190', body: longText, from_user_id: 'id foreign:users', reply_to_id: 'id foreign:letters nullable', forwarded_from_id: 'id foreign:letters nullable', status: 'enum:draft,sent,archived default:sent', indexes: [{ unique: 'workspace_id, number' }, { unique: 'workspace_id, year_jalali, seq' }], relationships: { hasMany: LetterRecipient } }
+    LetterRecipient: { letter_id: 'id foreign', user_id: 'id foreign', kind: 'enum:to,cc default:to', read_at: 'timestamp nullable', indexes: [{ unique: 'letter_id, user_id' }] }
+    Customer: { workspace_id: 'id foreign', name: 'string:190', avatar_text: 'string:3', color: 'string:7', contact_name: 'string:150 nullable', phone: 'string:30 nullable', mobile: 'string:30 nullable', website: 'string:190 nullable', email: 'string:190 nullable', address: 'string nullable', status: 'enum:active,pending,inactive default:pending', owner_id: 'id foreign:users', tags: 'json nullable', contracts_value: 'unsignedBigInteger default:0', debt: 'unsignedBigInteger default:0', last_contact_at: 'timestamp nullable', relationships: { hasMany: 'CustomerActivity, CustomerMessage, Cheque', belongsToMany: User } }
+    CustomerActivity: { customer_id: 'id foreign', user_id: 'id foreign', type: 'enum:call_in,call_out,meeting,note default:call_out', report: text, happened_at: timestamp, led_to_sale: 'boolean default:false', invoice_amount: 'unsignedBigInteger nullable', invoice_date: 'date nullable' }
+    CustomerMessage: { customer_id: 'id foreign', user_id: 'id foreign', body: 'text nullable', task_id: 'id foreign nullable', meta: 'json nullable' }
+    Cheque: { customer_id: 'id foreign', amount: unsignedBigInteger, due_date: date, status: 'enum:pending,passed,bounced default:pending', description: 'string nullable' }

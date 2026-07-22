@@ -1,0 +1,92 @@
+name: taskwork
+
+x-app: &app
+  image: taskwork-app
+  env_file: .env.docker
+  restart: unless-stopped
+  volumes:
+    - app-storage:/var/www/html/storage
+  depends_on:
+    mysql:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: taskwork
+      MYSQL_USER: taskwork
+      MYSQL_PASSWORD: taskwork
+      MYSQL_ROOT_PASSWORD: root
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  app:
+    <<: *app
+    build:
+      context: .
+      target: app
+      args:
+        VITE_REVERB_APP_KEY: taskwork-key
+        VITE_REVERB_PORT: "8081"
+        VITE_REVERB_SCHEME: http
+    environment:
+      APP_BOOTSTRAP: "1"
+
+  web:
+    build:
+      context: .
+      target: web
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      - app
+
+  reverb:
+    <<: *app
+    command: php artisan reverb:start --host=0.0.0.0 --port=8081
+    ports:
+      - "8081:8081"
+    depends_on:
+      app:
+        condition: service_started
+
+  horizon:
+    <<: *app
+    command: php artisan horizon
+    depends_on:
+      app:
+        condition: service_started
+
+  scheduler:
+    <<: *app
+    command: php artisan schedule:work
+    depends_on:
+      app:
+        condition: service_started
+
+volumes:
+  mysql-data:
+  redis-data:
+  app-storage:

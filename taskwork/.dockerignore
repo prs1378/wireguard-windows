@@ -1,0 +1,21 @@
+.git
+node_modules
+vendor
+public/build
+public/hot
+public/storage
+storage/app/*
+storage/framework/cache/data/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/logs/*
+# keep the storage skeleton so the named volume is seeded with the right dirs
+!**/.gitignore
+bootstrap/cache/*.php
+database/database.sqlite
+.env
+.env.backup
+.env.production
+.phpunit.result.cache
+Dockerfile
+docker-compose.yml

@@ -3,6 +3,15 @@ set -e
 
 cd /var/www/html
 
+# The shared storage volume may be missing Laravel's skeleton directories
+# (fresh volume / trimmed build context). Recreate them before any artisan
+# call — a missing storage/framework/views makes view.compiled resolve to
+# false and every cache command dies with "View path not found."
+mkdir -p storage/framework/cache/data storage/framework/sessions \
+    storage/framework/views storage/framework/testing \
+    storage/app/public storage/logs bootstrap/cache
+chown -R www-data:www-data storage bootstrap/cache 2>/dev/null || true
+
 KEY_FILE=storage/app/app.key
 MARKER=storage/app/.bootstrapped
 

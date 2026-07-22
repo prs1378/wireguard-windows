@@ -1,0 +1,241 @@
+# TaskWork — Laravel Blueprint draft
+# Scope: models + migrations + factories only (no controllers).
+# Seeders included for the core demo flow (Workspace, Project, Task, Conversation).
+# Notes:
+# - All dates stored Gregorian (display Jalali via Verta in resources).
+# - Multi-tenancy: every tenant model carries workspace_id (BelongsToWorkspace trait + global scope — add trait manually).
+# - Task completion permission: by default the assignees may complete; workspace owner/admins and
+#   project managers may always complete. The explicit per-task exception list lives in
+#   `task_completers` (pivot). Empty pivot = no exception (role-based rules apply).
+
+models:
+  Workspace:
+    name: string:120
+    slug: string:120 unique
+    logo: string nullable
+    owner_id: id foreign:users
+    relationships:
+      hasMany: WorkspaceMember, Project, Label, Note, Letter, Customer
+
+  WorkspaceMember:
+    workspace_id: id foreign
+    user_id: id foreign
+    job_title: string:120 nullable
+    role: enum:owner,admin,member default:member
+    status_message: string:190 nullable
+    indexes:
+      - unique: workspace_id, user_id
+
+  WorkspaceInvitation:
+    workspace_id: id foreign
+    token: string:64 unique
+    created_by: id foreign:users
+    expires_at: timestamp
+    used_by: id foreign:users nullable
+
+  Project:
+    workspace_id: id foreign
+    name: string:150
+    color: string:7
+    avatar_text: string:3
+    description: text nullable
+    is_archived: boolean default:false
+    created_by: id foreign:users
+    relationships:
+      hasMany: BoardColumn, Task
+      hasOne: Conversation
+      belongsToMany: User
+
+  BoardColumn:
+    project_id: id foreign
+    title: string:100
+    color: string:7
+    position: smallInteger
+    is_default: boolean default:false
+    indexes:
+      - index: project_id, position
+
+  Task:
+    workspace_id: id foreign
+    project_id: id foreign nullable
+    board_column_id: id foreign nullable
+    creator_id: id foreign:users
+    title: string:190
+    description: text nullable
+    weight: tinyInteger default:1
+    priority: enum:normal,urgent,very_urgent default:normal
+    start_date: date nullable
+    due_date: date nullable
+    reminder_at: timestamp nullable
+    reminder_sent: boolean default:false
+    position: integer default:0
+    completed_at: timestamp nullable
+    completed_by: id foreign:users nullable
+    recurrence_id: id foreign:task_recurrences nullable
+    softDeletes
+    indexes:
+      - index: project_id, board_column_id, position
+      - index: workspace_id, due_date
+      - index: creator_id
+    relationships:
+      hasMany: ChecklistItem, TaskComment
+      belongsToMany: User, Label
+      # assignees pivot: task_user (unique task_id,user_id)
+
+  # Explicit completion exceptions ("only these people may complete this task").
+  # Empty set for a task = default rule: assignees + workspace owner/admin + project manager.
+  TaskCompleter:
+    task_id: id foreign
+    user_id: id foreign
+    indexes:
+      - unique: task_id, user_id
+
+  ChecklistItem:
+    task_id: id foreign
+    title: string:190
+    is_done: boolean default:false
+    position: smallInteger default:0
+
+  TaskComment:
+    task_id: id foreign
+    user_id: id foreign
+    body: text
+    reply_to_id: id foreign:task_comments nullable
+
+  Label:
+    workspace_id: id foreign
+    title: string:80
+    color: string:7
+    relationships:
+      belongsToMany: Task
+
+  TaskRecurrence:
+    workspace_id: id foreign
+    project_id: id foreign nullable
+    board_column_id: id foreign nullable
+    title: string:190
+    description: text nullable
+    weight: tinyInteger default:1
+    assignee_ids: json
+    frequency: enum:daily,weekly,monthly
+    time: time
+    days_of_week: json nullable
+    day_of_month: tinyInteger nullable
+    next_run_at: date
+    is_active: boolean default:true
+    created_by: id foreign:users
+
+  Conversation:
+    workspace_id: id foreign
+    type: enum:direct,group,project
+    name: string:150 nullable
+    avatar: string nullable
+    project_id: id foreign nullable unique
+    created_by: id foreign:users
+    relationships:
+      hasMany: Message
+
+  ConversationUser:
+    conversation_id: id foreign
+    user_id: id foreign
+    role: enum:owner,member default:member
+    last_read_message_id: id foreign:messages nullable
+    is_muted: boolean default:false
+    joined_at: timestamp
+    indexes:
+      - unique: conversation_id, user_id
+
+  Message:
+    conversation_id: id foreign
+    user_id: id foreign:users nullable
+    type: enum:text,file,image,video,poll,system,task default:text
+    body: text nullable
+    reply_to_id: id foreign:messages nullable
+    task_id: id foreign nullable
+    meta: json nullable
+    edited_at: timestamp nullable
+    softDeletes
+    indexes:
+      - index: conversation_id, id
+
+  Attachment:
+    attachable_type: string
+    attachable_id: unsignedBigInteger
+    uploader_id: id foreign:users
+    disk: string:40
+    path: string
+    original_name: string:190
+    mime: string:120
+    size: unsignedBigInteger
+    indexes:
+      - index: attachable_type, attachable_id
+
+  Note:
+    workspace_id: id foreign
+    user_id: id foreign
+    title: string:150 nullable
+    body: text
+    color: string:7
+    is_pinned: boolean default:false
+
+  Letter:
+    workspace_id: id foreign
+    number: string:30
+    subject: string:190
+    body: longText
+    from_user_id: id foreign:users
+    to_users: json
+    cc: json nullable
+    reply_to_id: id foreign:letters nullable
+    status: enum:draft,sent,archived default:sent
+
+  # ===== Customer files (CRM) =====
+  Customer:
+    workspace_id: id foreign
+    name: string:190
+    avatar_text: string:3
+    color: string:7
+    contact_name: string:150 nullable
+    phone: string:30 nullable
+    mobile: string:30 nullable
+    website: string:190 nullable
+    email: string:190 nullable
+    address: string nullable
+    status: enum:active,pending,inactive default:pending
+    owner_id: id foreign:users
+    tags: json nullable
+    contracts_value: unsignedBigInteger default:0
+    debt: unsignedBigInteger default:0
+    last_contact_at: timestamp nullable
+    relationships:
+      hasMany: CustomerActivity, CustomerMessage, Cheque
+      # visibility list: customer_user pivot below
+      belongsToMany: User
+
+  # Call reports / activity log on the customer file
+  CustomerActivity:
+    customer_id: id foreign
+    user_id: id foreign
+    type: enum:call_in,call_out,meeting,note default:call_out
+    report: text
+    happened_at: timestamp
+    led_to_sale: boolean default:false
+    invoice_amount: unsignedBigInteger nullable
+    invoice_date: date nullable
+
+  # Chat-style messages inside the customer file timeline
+  CustomerMessage:
+    customer_id: id foreign
+    user_id: id foreign
+    body: text nullable
+    task_id: id foreign nullable
+    meta: json nullable
+
+  Cheque:
+    customer_id: id foreign
+    amount: unsignedBigInteger
+    due_date: date
+    status: enum:pending,passed,bounced default:pending
+    description: string nullable
+
+seeders: Workspace, Project, BoardColumn, Task, Conversation, Message, Customer

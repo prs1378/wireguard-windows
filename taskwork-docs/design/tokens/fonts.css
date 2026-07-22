@@ -1,0 +1,62 @@
+/* Modam (FaNum — Persian numerals) — licensed webfont, shipped locally.
+   Family: "Modam FaNum". Weights 200–900.
+   NOTE: the woff2 files live in the claude.ai/design project under
+   _ds/jobto-design-system-aeeb8efd-025d-4fd7-a757-c8b77bd88fcd/assets/fonts/
+   and must be copied into the Laravel app's public/fonts/ if this font is chosen. */
+
+@font-face {
+  font-family: "Modam FaNum";
+  font-weight: 200;
+  font-style: normal;
+  font-display: swap;
+  src: url("../assets/fonts/ModamFaNum-ExtraLight.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Modam FaNum";
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+  src: url("../assets/fonts/ModamFaNum-Light.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Modam FaNum";
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url("../assets/fonts/ModamFaNum-Regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Modam FaNum";
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  src: url("../assets/fonts/ModamFaNum-Medium.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Modam FaNum";
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  src: url("../assets/fonts/ModamFaNum-SemiBold.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Modam FaNum";
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url("../assets/fonts/ModamFaNum-Bold.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Modam FaNum";
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+  src: url("../assets/fonts/ModamFaNum-ExtraBold.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Modam FaNum";
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+  src: url("../assets/fonts/ModamFaNum-Black.woff2") format("woff2");
+}

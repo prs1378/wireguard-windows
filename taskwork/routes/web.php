@@ -1,5 +1,11 @@
 <?php
 
+use App\Http\Controllers\AttachmentController;
+use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\ProjectMemberController;
+use App\Http\Controllers\TaskController;
+use App\Http\Controllers\TaskItemsController;
+use App\Http\Controllers\TasksPageController;
 use App\Http\Controllers\WorkspaceController;
 use App\Http\Controllers\WorkspaceInvitationController;
 use App\Http\Controllers\WorkspaceMemberController;
@@ -23,8 +29,28 @@ Route::middleware('auth')->group(function () {
 
     Route::get('dashboard', fn () => Inertia::render('Dashboard'))->name('dashboard');
     Route::get('chat', fn () => Inertia::render('chat/Index'))->name('chat.index');
-    Route::get('projects', fn () => Inertia::render('projects/Index'))->name('projects.index');
-    Route::get('tasks', fn () => Inertia::render('tasks/Index'))->name('tasks.index');
+    Route::get('projects', [ProjectController::class, 'index'])->name('projects.index');
+    Route::post('projects', [ProjectController::class, 'store'])->name('projects.store');
+    Route::get('projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
+    Route::patch('projects/{project}', [ProjectController::class, 'update'])->name('projects.update');
+    Route::post('projects/{project}/archive', [ProjectController::class, 'archive'])->name('projects.archive');
+    Route::post('projects/{project}/members', [ProjectMemberController::class, 'store'])->name('projects.members.store');
+    Route::delete('projects/{project}/members/{user}', [ProjectMemberController::class, 'destroy'])->name('projects.members.destroy');
+
+    Route::get('tasks', [TasksPageController::class, 'index'])->name('tasks.index');
+    Route::post('tasks', [TaskController::class, 'store'])->name('tasks.store');
+    Route::get('tasks/{task}', [TaskController::class, 'show'])->name('tasks.show');
+    Route::patch('tasks/{task}', [TaskController::class, 'update'])->name('tasks.update');
+    Route::delete('tasks/{task}', [TaskController::class, 'destroy'])->name('tasks.destroy');
+    Route::post('tasks/{task}/complete', [TaskController::class, 'complete'])->name('tasks.complete');
+    Route::post('tasks/{task}/reopen', [TaskController::class, 'reopen'])->name('tasks.reopen');
+    Route::post('tasks/{task}/checklist', [TaskItemsController::class, 'storeChecklistItem'])->name('tasks.checklist.store');
+    Route::patch('checklist-items/{item}', [TaskItemsController::class, 'updateChecklistItem'])->name('checklist.update');
+    Route::delete('checklist-items/{item}', [TaskItemsController::class, 'destroyChecklistItem'])->name('checklist.destroy');
+    Route::post('tasks/{task}/comments', [TaskItemsController::class, 'storeComment'])->name('tasks.comments.store');
+    Route::post('tasks/{task}/attachments', [AttachmentController::class, 'store'])->name('tasks.attachments.store');
+    Route::get('attachments/{attachment}', [AttachmentController::class, 'download'])->name('attachments.download');
+    Route::delete('attachments/{attachment}', [AttachmentController::class, 'destroy'])->name('attachments.destroy');
     Route::get('letters', fn () => Inertia::render('letters/Index'))->name('letters.index');
     Route::get('notes', fn () => Inertia::render('notes/Index'))->name('notes.index');
     Route::get('customers', fn () => Inertia::render('customers/Index'))->name('customers.index');

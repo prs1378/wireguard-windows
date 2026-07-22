@@ -45,6 +45,11 @@ class Conversation extends Model
         ];
     }
 
+    public function participants(): HasMany
+    {
+        return $this->hasMany(ConversationUser::class);
+    }
+
     public function messages(): HasMany
     {
         return $this->hasMany(Message::class);

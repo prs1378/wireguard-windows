@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Attachment extends Model
@@ -39,6 +40,11 @@ class Attachment extends Model
             'uploader_id' => 'integer',
             'size' => 'integer',
         ];
+    }
+
+    public function attachable(): MorphTo
+    {
+        return $this->morphTo();
     }
 
     public function uploader(): BelongsTo

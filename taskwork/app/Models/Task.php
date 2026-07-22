@@ -3,11 +3,13 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToWorkspace;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Task extends Model
@@ -46,45 +48,55 @@ class Task extends Model
     protected function casts(): array
     {
         return [
-            'id' => 'integer',
-            'workspace_id' => 'integer',
-            'project_id' => 'integer',
-            'board_column_id' => 'integer',
-            'creator_id' => 'integer',
             'weight' => 'integer',
+            'position' => 'integer',
             'start_date' => 'date',
             'due_date' => 'date',
-            'reminder_at' => 'timestamp',
+            'reminder_at' => 'datetime',
             'reminder_sent' => 'boolean',
-            'completed_at' => 'timestamp',
-            'completed_by' => 'integer',
-            'recurrence_id' => 'integer',
+            'completed_at' => 'datetime',
         ];
     }
 
     public function checklistItems(): HasMany
     {
-        return $this->hasMany(ChecklistItem::class);
+        return $this->hasMany(ChecklistItem::class)->orderBy('position');
     }
 
-    public function taskComments(): HasMany
+    public function comments(): HasMany
     {
-        return $this->hasMany(TaskComment::class);
+        return $this->hasMany(TaskComment::class)->orderBy('id');
     }
 
-    public function taskViews(): HasMany
+    public function views(): HasMany
     {
         return $this->hasMany(TaskView::class);
     }
 
-    public function users(): BelongsToMany
+    /**
+     * The people responsible for doing the task (task_user pivot).
+     */
+    public function assignees(): BelongsToMany
     {
         return $this->belongsToMany(User::class);
+    }
+
+    /**
+     * Explicit completion exception list; empty = default role-based rules.
+     */
+    public function completers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'task_completers');
     }
 
     public function labels(): BelongsToMany
     {
         return $this->belongsToMany(Label::class);
+    }
+
+    public function attachments(): MorphMany
+    {
+        return $this->morphMany(Attachment::class, 'attachable');
     }
 
     public function project(): BelongsTo
@@ -110,5 +122,90 @@ class Task extends Model
     public function recurrence(): BelongsTo
     {
         return $this->belongsTo(TaskRecurrence::class);
+    }
+
+    public function scopeOpen(Builder $query): Builder
+    {
+        return $query->whereNull('completed_at');
+    }
+
+    public function scopeCompleted(Builder $query): Builder
+    {
+        return $query->whereNotNull('completed_at');
+    }
+
+    /**
+     * Delay is computed, never stored: open + due date in the past.
+     */
+    public function scopeDelayed(Builder $query): Builder
+    {
+        return $query->whereNull('completed_at')->whereDate('due_date', '<', today());
+    }
+
+    public function scopeAssignedTo(Builder $query, User $user): Builder
+    {
+        return $query->whereHas('assignees', fn (Builder $q) => $q->whereKey($user->id));
+    }
+
+    /**
+     * «پیگیری از دیگران»: tasks I created whose assignees are other people.
+     */
+    public function scopeFollowUpsOf(Builder $query, User $user): Builder
+    {
+        return $query->where('creator_id', $user->id)
+            ->whereNull('completed_at')
+            ->whereHas('assignees', fn (Builder $q) => $q->whereKeyNot($user->id));
+    }
+
+    public function isCompleted(): bool
+    {
+        return $this->completed_at !== null;
+    }
+
+    public function isDelayed(): bool
+    {
+        return ! $this->isCompleted()
+            && $this->due_date !== null
+            && $this->due_date->lt(today());
+    }
+
+    public function daysDelay(): int
+    {
+        return $this->isDelayed() ? (int) $this->due_date->diffInDays(today()) : 0;
+    }
+
+    /**
+     * Completion permission: with an explicit completers list only those users
+     * may complete; otherwise assignees may, and the workspace owner/admins and
+     * project managers always may.
+     */
+    public function canBeCompletedBy(User $user): bool
+    {
+        $workspaceRole = WorkspaceMember::query()
+            ->where('workspace_id', $this->workspace_id)
+            ->where('user_id', $user->id)
+            ->value('role');
+
+        if (in_array($workspaceRole, ['owner', 'admin'], true)) {
+            return true;
+        }
+
+        if ($this->project_id !== null) {
+            $isManager = ProjectMember::query()
+                ->where('project_id', $this->project_id)
+                ->where('user_id', $user->id)
+                ->where('role', 'manager')
+                ->exists();
+
+            if ($isManager) {
+                return true;
+            }
+        }
+
+        if ($this->completers()->exists()) {
+            return $this->completers()->whereKey($user->id)->exists();
+        }
+
+        return $this->assignees()->whereKey($user->id)->exists();
     }
 }

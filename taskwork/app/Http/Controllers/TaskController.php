@@ -1,0 +1,140 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Actions\Tasks\CompleteTask;
+use App\Http\Requests\StoreTaskRequest;
+use App\Http\Resources\TaskDetailResource;
+use App\Models\Project;
+use App\Models\Task;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+
+class TaskController extends Controller
+{
+    public function store(StoreTaskRequest $request): RedirectResponse
+    {
+        $data = $request->validated();
+        $user = $request->user();
+
+        if (($data['project_id'] ?? null) !== null) {
+            $project = Project::findOrFail($data['project_id']);
+            Gate::authorize('view', $project);
+
+            // Fall back to the default column when none picked.
+            $data['board_column_id'] ??= $project->boardColumns()->where('is_default', true)->value('id');
+        } else {
+            $data['board_column_id'] = null;
+        }
+
+        DB::transaction(function () use ($data, $user, $request) {
+            $task = Task::create([
+                'workspace_id' => app('workspace')->id,
+                'project_id' => $data['project_id'] ?? null,
+                'board_column_id' => $data['board_column_id'],
+                'creator_id' => $user->id,
+                'title' => $data['title'],
+                'description' => $data['description'] ?? null,
+                'weight' => $data['weight'] ?? 1,
+                'priority' => $data['priority'] ?? 'normal',
+                'start_date' => $data['start_date'] ?? null,
+                'due_date' => $data['due_date'] ?? null,
+                'reminder_at' => $data['reminder_at'] ?? null,
+            ]);
+
+            // «مسؤول انجام: خودم» — creator is the default assignee.
+            $assignees = collect($data['assignee_ids'] ?? [])->unique()->values();
+            $task->assignees()->sync($assignees->isEmpty() ? [$user->id] : $assignees->all());
+            $task->completers()->sync(collect($data['completer_ids'] ?? [])->unique()->all());
+
+            foreach (array_values($data['checklist'] ?? []) as $position => $title) {
+                $task->checklistItems()->create(['title' => $title, 'position' => $position]);
+            }
+
+            foreach ($request->file('attachments', []) as $file) {
+                $task->attachments()->create([
+                    'uploader_id' => $user->id,
+                    'disk' => 'public',
+                    'path' => $file->store('attachments', 'public'),
+                    'original_name' => $file->getClientOriginalName(),
+                    'mime' => $file->getMimeType() ?? 'application/octet-stream',
+                    'size' => $file->getSize() ?: 0,
+                ]);
+            }
+        });
+
+        return back()->with('status', 'task-created');
+    }
+
+    public function show(Request $request, Task $task): JsonResponse
+    {
+        Gate::authorize('view', $task);
+
+        $task->load(['project', 'assignees', 'completers', 'creator', 'completedBy',
+            'checklistItems', 'comments.user', 'attachments'])
+            ->loadCount(['checklistItems', 'comments', 'attachments'])
+            ->loadCount(['checklistItems as checklist_items_done_count' => fn ($q) => $q->where('is_done', true)]);
+
+        // Record the visit for the «بازدیدکنندگان وظیفه» popover.
+        $task->views()->create(['user_id' => $request->user()->id, 'viewed_at' => now()]);
+
+        return response()->json(TaskDetailResource::make($task));
+    }
+
+    public function update(StoreTaskRequest $request, Task $task): RedirectResponse
+    {
+        Gate::authorize('update', $task);
+
+        $data = $request->validated();
+
+        DB::transaction(function () use ($task, $data) {
+            $task->update(collect($data)->only([
+                'title', 'description', 'weight', 'priority',
+                'start_date', 'due_date', 'reminder_at',
+            ])->all());
+
+            if (array_key_exists('assignee_ids', $data)) {
+                $assignees = collect($data['assignee_ids'])->unique()->values();
+                if ($assignees->isNotEmpty()) {
+                    $task->assignees()->sync($assignees->all());
+                }
+            }
+
+            if (array_key_exists('completer_ids', $data)) {
+                $task->completers()->sync(collect($data['completer_ids'])->unique()->all());
+            }
+        });
+
+        return back();
+    }
+
+    public function complete(Request $request, Task $task, CompleteTask $action): RedirectResponse
+    {
+        Gate::authorize('view', $task);
+
+        $action->handle($task, $request->user());
+
+        return back();
+    }
+
+    public function reopen(Request $request, Task $task, CompleteTask $action): RedirectResponse
+    {
+        Gate::authorize('view', $task);
+
+        $action->reopen($task, $request->user());
+
+        return back();
+    }
+
+    public function destroy(Task $task): RedirectResponse
+    {
+        Gate::authorize('delete', $task);
+
+        $task->delete();
+
+        return back();
+    }
+}

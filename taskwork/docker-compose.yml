@@ -63,6 +63,9 @@ services:
     restart: unless-stopped
     ports:
       - "8080:80"
+    volumes:
+      # nginx must see the uploads (avatars, chat files) on the shared volume.
+      - app-storage:/var/www/html/storage:ro
     depends_on:
       - app
 

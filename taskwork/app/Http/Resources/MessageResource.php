@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Models\Message;
 use App\Models\PollVote;
+use App\Models\Task;
 use App\Support\Jalali;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -35,6 +36,11 @@ class MessageResource extends JsonResource
             'day_label' => Jalali::dayLabel($this->created_at),
             'date_key' => $this->created_at->toDateString(),
             'edited' => $this->edited_at !== null,
+            'task' => $this->when($this->type === 'task' && $this->task_id !== null, fn () => [
+                'id' => $this->task_id,
+                'title' => Task::withoutGlobalScope('workspace')->whereKey($this->task_id)->value('title'),
+                'is_completed' => Task::withoutGlobalScope('workspace')->whereKey($this->task_id)->whereNotNull('completed_at')->exists(),
+            ]),
             'poll' => $this->when($this->type === 'poll', function () use ($request) {
                 $votes = PollVote::where('message_id', $this->id)->get();
 

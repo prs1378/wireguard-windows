@@ -25,7 +25,18 @@ interface CustomerRow {
 const props = defineProps<{
     customers: CustomerRow[];
     filters: { status: string; q: string };
+    labels?: { id: number; title: string; color: string }[];
 }>();
+
+/* workspace labels double as customer tags — matching tags pick up the color */
+const labelColor = (title: string) => props.labels?.find((l) => l.title === title)?.color ?? 'var(--blue-600)';
+
+const splitTags = (raw: string) =>
+    raw
+        .split('،')
+        .flatMap((t) => t.split(','))
+        .map((t) => t.trim())
+        .filter(Boolean);
 
 const view = ref<'list' | 'grid'>('list');
 
@@ -158,7 +169,8 @@ const submit = () =>
                             <span
                                 v-for="tag in c.tags"
                                 :key="tag"
-                                class="flex-none rounded-full border border-[var(--blue-200)] px-2 text-[9.5px] font-bold text-[var(--blue-600)]"
+                                class="flex-none rounded-full border px-2 text-[9.5px] font-bold"
+                                :style="{ borderColor: labelColor(tag), color: labelColor(tag) }"
                             >
                                 {{ tag }}
                             </span>
@@ -204,7 +216,8 @@ const submit = () =>
                     <span
                         v-for="tag in c.tags"
                         :key="tag"
-                        class="rounded-full border border-[var(--blue-200)] px-2 py-px text-[9.5px] font-bold text-[var(--blue-600)]"
+                        class="rounded-full border px-2 py-px text-[9.5px] font-bold"
+                        :style="{ borderColor: labelColor(tag), color: labelColor(tag) }"
                     >
                         {{ tag }}
                     </span>
@@ -267,6 +280,22 @@ const submit = () =>
                         <div>
                             <label class="mb-1 block text-[11.5px] font-bold text-[var(--text-muted)]">برچسب‌ها (با «،» جدا کنید)</label>
                             <Input v-model="form.tags" placeholder="عمده، تهران" />
+                            <div v-if="labels?.length" class="mt-1.5 flex flex-wrap gap-1">
+                                <button
+                                    v-for="l in labels"
+                                    :key="l.id"
+                                    type="button"
+                                    class="rounded-full border px-2 py-px text-[9.5px] font-bold"
+                                    :style="splitTags(form.tags).includes(l.title)
+                                        ? { borderColor: l.color, background: l.color, color: '#fff' }
+                                        : { borderColor: l.color, color: l.color }"
+                                    @click="form.tags = splitTags(form.tags).includes(l.title)
+                                        ? splitTags(form.tags).filter((t) => t !== l.title).join('، ')
+                                        : [...splitTags(form.tags), l.title].join('، ')"
+                                >
+                                    {{ l.title }}
+                                </button>
+                            </div>
                         </div>
                     </div>
                     <div class="flex gap-2">

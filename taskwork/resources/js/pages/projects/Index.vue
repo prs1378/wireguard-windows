@@ -56,6 +56,35 @@ const submit = () => {
         },
     });
 };
+
+/* project settings modal */
+const settingsProject = ref<ProjectData | null>(null);
+const settingsForm = useForm({ name: '', color: PALETTE[6], avatar_text: '' });
+
+const openSettings = (p: ProjectData) => {
+    settingsProject.value = p;
+    settingsForm.clearErrors();
+    settingsForm.name = p.name;
+    settingsForm.color = p.color;
+    settingsForm.avatar_text = p.avatar_text ?? '';
+};
+
+const saveSettings = () => {
+    if (!settingsProject.value) return;
+    settingsForm.patch(route('projects.update', settingsProject.value.id), {
+        preserveScroll: true,
+        onSuccess: () => (settingsProject.value = null),
+    });
+};
+
+const archiveProject = () => {
+    if (!settingsProject.value) return;
+    if (!confirm(`پروژه «${settingsProject.value.name}» بایگانی شود؟`)) return;
+    useForm({}).post(route('projects.archive', settingsProject.value.id), {
+        preserveScroll: true,
+        onSuccess: () => (settingsProject.value = null),
+    });
+};
 </script>
 
 <template>
@@ -81,7 +110,13 @@ const submit = () => {
                         {{ p.avatar_text }}
                     </span>
                     <span class="flex-1 truncate text-sm font-extrabold text-[var(--text-strong)]">{{ p.name }}</span>
-                    <Settings class="h-4 w-4 text-[var(--slate-300)] opacity-0 transition-opacity group-hover:opacity-100" />
+                    <button
+                        class="grid h-7 w-7 place-items-center rounded-full text-[var(--slate-300)] opacity-0 transition-opacity hover:bg-[var(--slate-50)] hover:text-[var(--text-strong)] group-hover:opacity-100"
+                        title="تنظیمات پروژه"
+                        @click.prevent.stop="openSettings(p)"
+                    >
+                        <Settings class="h-4 w-4" />
+                    </button>
                 </div>
 
                 <div class="mt-4">
@@ -91,6 +126,19 @@ const submit = () => {
                     </div>
                     <div class="h-2 overflow-hidden rounded-full bg-[var(--slate-100)]">
                         <div class="h-full rounded-full bg-[var(--success-500)] transition-all" :style="{ width: percent(p) + '%' }"></div>
+                    </div>
+                </div>
+
+                <div v-if="(p as any).my_tasks_total > 0" class="mt-2.5">
+                    <div class="mb-1 flex items-center justify-between text-[10.5px] font-bold text-[var(--text-muted)]">
+                        <span>کارهای من:</span>
+                        <span>{{ faNum(Math.round(((p as any).my_tasks_done / (p as any).my_tasks_total) * 100)) }}٪ ({{ faNum((p as any).my_tasks_done) }} از {{ faNum((p as any).my_tasks_total) }})</span>
+                    </div>
+                    <div class="h-2 overflow-hidden rounded-full bg-[var(--slate-100)]">
+                        <div
+                            class="h-full rounded-full bg-[var(--blue-500)] transition-all"
+                            :style="{ width: Math.round(((p as any).my_tasks_done / (p as any).my_tasks_total) * 100) + '%' }"
+                        ></div>
                     </div>
                 </div>
 
@@ -109,6 +157,50 @@ const submit = () => {
                 <Plus class="h-8 w-8" />
             </button>
         </div>
+
+        <!-- project settings modal -->
+        <Dialog :open="settingsProject !== null" @update:open="(v: boolean) => !v && (settingsProject = null)">
+            <DialogContent class="max-w-md" dir="rtl">
+                <DialogTitle class="text-base font-extrabold text-[var(--text-strong)]">تنظیمات پروژه «{{ settingsProject?.name }}»</DialogTitle>
+                <form class="mt-3 flex flex-col gap-4" @submit.prevent="saveSettings">
+                    <div>
+                        <label class="mb-1 block text-xs font-bold text-[var(--text-muted)]">نام پروژه</label>
+                        <Input v-model="settingsForm.name" required />
+                        <p v-if="settingsForm.errors.name" class="mt-1 text-xs font-bold text-[var(--danger-500)]">{{ settingsForm.errors.name }}</p>
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-bold text-[var(--text-muted)]">رنگ پروژه</label>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button
+                                v-for="c in PALETTE"
+                                :key="c"
+                                type="button"
+                                class="grid h-7 w-7 place-items-center rounded-full text-white"
+                                :style="{ background: c, outline: settingsForm.color === c ? '2px solid var(--slate-900)' : 'none', outlineOffset: '2px' }"
+                                @click="settingsForm.color = c"
+                            >
+                                <Check v-if="settingsForm.color === c" class="h-3.5 w-3.5" />
+                            </button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-bold text-[var(--text-muted)]">حروف آواتار (حداکثر ۳ حرف)</label>
+                        <Input v-model="settingsForm.avatar_text" maxlength="3" class="w-24 text-center" />
+                    </div>
+                    <div class="flex items-center gap-2 pt-1">
+                        <Button type="submit" :disabled="settingsForm.processing">ذخیره</Button>
+                        <Button type="button" variant="outline" @click="settingsProject = null">انصراف</Button>
+                        <button
+                            type="button"
+                            class="ms-auto text-xs font-bold text-[var(--danger-500)] hover:underline"
+                            @click="archiveProject"
+                        >
+                            بایگانی پروژه
+                        </button>
+                    </div>
+                </form>
+            </DialogContent>
+        </Dialog>
 
         <!-- create project modal -->
         <Dialog :open="createOpen" @update:open="(v: boolean) => (createOpen = v)">

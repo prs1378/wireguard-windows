@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import TaskworkLayout from '@/layouts/TaskworkLayout.vue';
 import type { ProjectOption, TaskRowData } from '@/types/taskwork';
 import { router } from '@inertiajs/vue3';
+import LabelsManagerModal from '@/components/taskwork/LabelsManagerModal.vue';
 import RecurrencesModal from '@/components/taskwork/RecurrencesModal.vue';
 import TaskRow from '@/components/taskwork/TaskRow.vue';
 import { faNum } from '@/lib/fa';
@@ -85,6 +86,7 @@ const applyFilter = (patch: Record<string, unknown>) => {
 };
 
 const recurrencesOpen = ref(false);
+const labelsOpen = ref(false);
 
 /** Daily-done grouping for the «انجام شده روزانه» tab. */
 const dailyGroups = computed(() => {
@@ -157,6 +159,12 @@ const openTask = (id: number) => {
                 <option value="">برچسب‌ها: همه</option>
                 <option v-for="l in labels" :key="l.id" :value="l.id">{{ l.title }}</option>
             </select>
+            <button
+                class="h-8 rounded-lg border border-dashed border-[var(--border-default)] px-2.5 text-[11px] font-bold text-[var(--text-muted)] hover:border-[var(--blue-400)] hover:text-[var(--blue-600)]"
+                @click="labelsOpen = true"
+            >
+                مدیریت برچسب‌ها
+            </button>
 
             <select
                 class="h-8 rounded-lg border border-[var(--border-default)] bg-white px-2 text-[11px] font-bold"
@@ -244,6 +252,7 @@ const openTask = (id: number) => {
         <TaskGroups v-else :tasks="tasks" show-project @open="openTask" />
 
         <RecurrencesModal :open="recurrencesOpen" :projects="projects" @close="recurrencesOpen = false" />
+        <LabelsManagerModal :open="labelsOpen" :labels="labels" @close="labelsOpen = false" />
 
         <TaskModal
             :open="modalOpen"

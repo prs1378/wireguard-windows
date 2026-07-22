@@ -70,8 +70,17 @@ const props = defineProps<{
     timeline: TimelineItem[];
     cheques: ChequeRow[];
     projects: ProjectOption[];
+    labels?: { id: number; title: string; color: string }[];
     canUpdate: boolean;
 }>();
+
+const labelColor = (title: string) => props.labels?.find((l) => l.title === title)?.color ?? 'var(--blue-600)';
+const splitTags = (raw: string) =>
+    raw
+        .split('،')
+        .flatMap((t: string) => t.split(','))
+        .map((t: string) => t.trim())
+        .filter(Boolean);
 
 const page = usePage<SharedData>();
 const me = computed(() => page.props.auth?.user);
@@ -272,7 +281,12 @@ const onTaskSaved = () => {
                     </div>
 
                     <div v-if="customer.tags.length" class="mb-3 flex flex-wrap gap-1.5">
-                        <span v-for="tag in customer.tags" :key="tag" class="rounded-full border-[1.5px] border-[var(--blue-200)] px-2.5 py-0.5 text-[10.5px] font-bold text-[var(--blue-600)]">
+                        <span
+                            v-for="tag in customer.tags"
+                            :key="tag"
+                            class="rounded-full border-[1.5px] px-2.5 py-0.5 text-[10.5px] font-bold"
+                            :style="{ borderColor: labelColor(tag), color: labelColor(tag) }"
+                        >
                             {{ tag }}
                         </span>
                     </div>
@@ -606,6 +620,22 @@ const onTaskSaved = () => {
                     <div>
                         <label class="mb-1 block text-[11.5px] font-bold text-[var(--text-muted)]">برچسب‌ها (با «،» جدا کنید)</label>
                         <Input v-model="editForm.tags" />
+                        <div v-if="labels?.length" class="mt-1.5 flex flex-wrap gap-1">
+                            <button
+                                v-for="l in labels"
+                                :key="l.id"
+                                type="button"
+                                class="rounded-full border px-2 py-px text-[9.5px] font-bold"
+                                :style="splitTags(editForm.tags).includes(l.title)
+                                    ? { borderColor: l.color, background: l.color, color: '#fff' }
+                                    : { borderColor: l.color, color: l.color }"
+                                @click="editForm.tags = splitTags(editForm.tags).includes(l.title)
+                                    ? splitTags(editForm.tags).filter((t: string) => t !== l.title).join('، ')
+                                    : [...splitTags(editForm.tags), l.title].join('، ')"
+                            >
+                                {{ l.title }}
+                            </button>
+                        </div>
                     </div>
 
                     <div class="border-t border-[var(--border-subtle)] pt-3">

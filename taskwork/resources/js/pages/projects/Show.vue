@@ -38,9 +38,8 @@ onMounted(() => {
     const echo = getEcho();
     if (!echo) return;
     projectChannel = `project.${project.value.id}`;
-    echo.private(projectChannel).listen('TaskMoved', () => {
-        router.reload({ only: ['tasks', 'stats', 'project'] });
-    });
+    const refresh = () => router.reload({ only: ['tasks', 'stats', 'project'] });
+    echo.private(projectChannel).listen('TaskMoved', refresh).listen('ProjectActivity', refresh);
 });
 onBeforeUnmount(() => {
     const echo = getEcho();
@@ -245,7 +244,7 @@ const FILTERS: { value: string; label: string }[] = [
 
         <!-- tab: گروه پروژه — embedded chat + live stats panel -->
         <div v-if="tab === 'group'" class="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            <ProjectChatPanel :project-id="project.id" class="lg:col-span-2" />
+            <ProjectChatPanel :project-id="project.id" class="lg:col-span-2" @open-task="openTask" />
             <ProjectStatsPanel :stats="stats" />
         </div>
 

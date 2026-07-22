@@ -28,6 +28,7 @@ use App\Http\Controllers\TasksPageController;
 use App\Http\Controllers\WorkspaceController;
 use App\Http\Controllers\WorkspaceInvitationController;
 use App\Http\Controllers\WorkspaceMemberController;
+use App\Models\Conversation;
 use App\Models\Project;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
@@ -55,6 +56,7 @@ Route::middleware('auth')->group(function () {
     Route::post('recurrences/{recurrence}/toggle', [RecurrenceController::class, 'toggle'])->name('recurrences.toggle');
     Route::delete('recurrences/{recurrence}', [RecurrenceController::class, 'destroy'])->name('recurrences.destroy');
     Route::post('labels', [LabelController::class, 'store'])->name('labels.store');
+    Route::patch('labels/{label}', [LabelController::class, 'update'])->name('labels.update');
     Route::delete('labels/{label}', [LabelController::class, 'destroy'])->name('labels.destroy');
     Route::post('conversations/{conversation}/messages/{message}/to-task', [MessageTaskController::class, 'store'])->name('messages.toTask');
     Route::get('projects/{project}/files', ProjectFilesController::class)->name('projects.files');
@@ -63,13 +65,34 @@ Route::middleware('auth')->group(function () {
         Gate::authorize('view', $project);
 
         return Inertia::render('meet/Show', [
-            'project' => ['id' => $project->id, 'name' => $project->name, 'color' => $project->color],
+            'room' => [
+                'key' => 'p'.$project->id,
+                'name' => $project->name,
+                'color' => $project->color,
+                'back' => route('projects.show', $project, false),
+            ],
         ]);
     })->name('projects.meet');
+    Route::get('conversations/{conversation}/meet', function (Conversation $conversation) {
+        abort_unless($conversation->participants()->where('user_id', auth()->id())->exists(), 403);
+
+        return Inertia::render('meet/Show', [
+            'room' => [
+                'key' => 'c'.$conversation->id,
+                'name' => $conversation->name ?? 'گفتگو',
+                'color' => $conversation->color ?? '#2b90d9',
+                'back' => route('chat.index', ['c' => $conversation->id], false),
+            ],
+        ]);
+    })->name('conversations.meet');
     Route::post('notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.readAll');
     Route::get('chat', [ChatController::class, 'index'])->name('chat.index');
     Route::post('chat/direct', [ChatController::class, 'openDirect'])->name('chat.direct');
     Route::post('chat/groups', [ChatController::class, 'storeGroup'])->name('chat.groups.store');
+    Route::patch('conversations/{conversation}', [ChatController::class, 'updateGroup'])->name('conversations.update');
+    Route::delete('conversations/{conversation}', [ChatController::class, 'destroyGroup'])->name('conversations.destroy');
+    Route::post('conversations/{conversation}/participants', [ChatController::class, 'addParticipants'])->name('conversations.participants.store');
+    Route::delete('conversations/{conversation}/participants/{user}', [ChatController::class, 'removeParticipant'])->name('conversations.participants.destroy');
     Route::post('conversations/{conversation}/messages', [MessageController::class, 'store'])->name('messages.store');
     Route::post('conversations/{conversation}/polls', [PollController::class, 'store'])->name('polls.store');
     Route::post('conversations/{conversation}/minutes', [MinutesController::class, 'store'])->name('minutes.store');

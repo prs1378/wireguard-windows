@@ -298,11 +298,11 @@ function switchWorkspace(id: number) {
 
             <DropdownMenu>
                 <DropdownMenuTrigger class="ms-1 rounded-full border-2 border-white/25">
-                    <UserAvatar :initials="user?.initials" :color="user?.avatar_color" :size="30" />
+                    <UserAvatar :initials="user?.initials" :color="user?.avatar_color" :src="(user as any)?.avatar_url" :size="30" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" class="w-56">
                     <DropdownMenuLabel class="flex items-center gap-2">
-                        <UserAvatar :initials="user?.initials" :color="user?.avatar_color" :size="30" />
+                        <UserAvatar :initials="user?.initials" :color="user?.avatar_color" :src="(user as any)?.avatar_url" :size="30" />
                         <span class="min-w-0">
                             <span class="block truncate text-[12.5px] font-bold text-[color:var(--text-strong)]">{{ user?.name }}</span>
                             <span v-if="user?.mobile" class="block text-[11px] text-[color:var(--text-muted)]" dir="ltr">{{ user?.mobile }}</span>

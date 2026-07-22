@@ -5,11 +5,13 @@ namespace App\Http\Controllers;
 use App\Events\MessageRead;
 use App\Http\Resources\MessageResource;
 use App\Models\Conversation;
+use App\Models\PollVote;
 use App\Models\User;
 use App\Support\Jalali;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -106,6 +108,16 @@ class ChatController extends Controller
                         : ($conversation->color ?? '#2b90d9'),
                     'participants_count' => $conversation->participants->count(),
                     'other_user_id' => $other?->id,
+                    'project_id' => $conversation->project_id,
+                    'created_by' => $conversation->created_by,
+                    'participants' => $conversation->participants
+                        ->filter(fn ($p) => $p->user !== null)
+                        ->map(fn ($p) => [
+                            'id' => $p->user->id,
+                            'name' => $p->user->name,
+                            'initials' => $p->user->initials(),
+                            'avatar_color' => $p->user->avatar_color,
+                        ])->values(),
                     'pinned' => $conversation->pinned_message_id === null
                         ? null
                         : $conversation->messages()->whereKey($conversation->pinned_message_id)->value('body'),
@@ -202,6 +214,79 @@ class ChatController extends Controller
         });
 
         return to_route('chat.index', ['c' => $conversation->id]);
+    }
+
+    /** Group manager = creator or workspace owner/admin. */
+    private function canManageGroup(Conversation $conversation, User $user): bool
+    {
+        return $conversation->created_by === $user->id
+            || Gate::allows('manage', app('workspace'));
+    }
+
+    public function updateGroup(Request $request, Conversation $conversation): RedirectResponse
+    {
+        abort_unless($conversation->type === 'group', 404);
+        abort_unless($this->canManageGroup($conversation, $request->user()), 403);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'color' => ['nullable', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
+        ]);
+
+        $conversation->update($validated);
+
+        return back()->with('success', 'گروه به‌روزرسانی شد.');
+    }
+
+    public function addParticipants(Request $request, Conversation $conversation): RedirectResponse
+    {
+        abort_unless($conversation->type === 'group', 404);
+        abort_unless($this->canManageGroup($conversation, $request->user()), 403);
+
+        $validated = $request->validate([
+            'member_ids' => ['required', 'array', 'min:1'],
+            'member_ids.*' => ['integer'],
+        ]);
+
+        $workspaceMemberIds = app('workspace')->members()->pluck('user_id');
+        $existing = $conversation->participants()->pluck('user_id');
+
+        foreach (collect($validated['member_ids'])->intersect($workspaceMemberIds)->diff($existing) as $id) {
+            $conversation->participants()->create(['user_id' => $id, 'joined_at' => now()]);
+        }
+
+        return back()->with('success', 'اعضای جدید به گروه اضافه شدند.');
+    }
+
+    public function removeParticipant(Request $request, Conversation $conversation, int $user): RedirectResponse
+    {
+        abort_unless($conversation->type === 'group', 404);
+
+        $isSelf = $user === $request->user()->id;
+        abort_unless($isSelf || $this->canManageGroup($conversation, $request->user()), 403);
+        abort_if($user === $conversation->created_by && ! $isSelf, 403);
+
+        $conversation->participants()->where('user_id', $user)->delete();
+
+        return $isSelf
+            ? to_route('chat.index')->with('info', 'از گروه خارج شدید.')
+            : back()->with('success', 'عضو از گروه حذف شد.');
+    }
+
+    public function destroyGroup(Request $request, Conversation $conversation): RedirectResponse
+    {
+        abort_unless($conversation->type === 'group', 404);
+        abort_unless($this->canManageGroup($conversation, $request->user()), 403);
+
+        DB::transaction(function () use ($conversation) {
+            $conversation->update(['pinned_message_id' => null]);
+            PollVote::whereIn('message_id', $conversation->messages()->pluck('id'))->delete();
+            $conversation->messages()->delete();
+            $conversation->participants()->delete();
+            $conversation->delete();
+        });
+
+        return to_route('chat.index')->with('success', 'گروه حذف شد.');
     }
 
     private function markRead(Conversation $conversation, User $user): void

@@ -5,6 +5,8 @@ interface Props {
     online?: boolean;
     /** Avatar diameter in pixels. */
     size?: number;
+    /** Uploaded avatar image URL — wins over the initials circle. */
+    src?: string | null;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -12,12 +14,21 @@ const props = withDefaults(defineProps<Props>(), {
     color: '',
     online: undefined,
     size: 28,
+    src: null,
 });
 </script>
 
 <template>
     <span class="relative flex-none">
+        <img
+            v-if="props.src"
+            :src="props.src"
+            class="rounded-full object-cover"
+            :style="{ width: `${props.size}px`, height: `${props.size}px` }"
+            alt=""
+        />
         <span
+            v-else
             class="grid place-items-center rounded-full font-bold text-white"
             :style="{
                 width: `${props.size}px`,

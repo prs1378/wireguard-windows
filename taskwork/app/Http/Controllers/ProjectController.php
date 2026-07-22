@@ -31,6 +31,13 @@ class ProjectController extends Controller
             ->withCount(['tasks as tasks_done_count' => fn ($q) => $q->whereNotNull('completed_at')])
             ->withSum('tasks as tasks_weight_sum', 'weight')
             ->withSum(['tasks as tasks_done_weight_sum' => fn ($q) => $q->whereNotNull('completed_at')], 'weight')
+            ->withCount([
+                'tasks as my_tasks_count' => fn ($q) => $q
+                    ->whereHas('assignees', fn ($a) => $a->whereKey($request->user()->id)),
+                'tasks as my_tasks_done_count' => fn ($q) => $q
+                    ->whereNotNull('completed_at')
+                    ->whereHas('assignees', fn ($a) => $a->whereKey($request->user()->id)),
+            ])
             ->addSelect([
                 'last_done_at' => Task::query()
                     ->withoutGlobalScope('workspace')

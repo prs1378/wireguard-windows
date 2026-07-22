@@ -2,9 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\ProjectActivity;
 use App\Models\ChecklistItem;
 use App\Models\Task;
-use App\Models\TaskComment;
+use App\Support\ProjectChat;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -16,7 +17,7 @@ class TaskItemsController extends Controller
 {
     public function storeChecklistItem(Request $request, Task $task): RedirectResponse
     {
-        Gate::authorize('update', $task);
+        Gate::authorize('contribute', $task);
 
         $validated = $request->validate(['title' => ['required', 'string', 'max:190']]);
 
@@ -30,7 +31,7 @@ class TaskItemsController extends Controller
 
     public function updateChecklistItem(Request $request, ChecklistItem $item): RedirectResponse
     {
-        Gate::authorize('update', $item->task);
+        Gate::authorize('contribute', $item->task);
 
         $validated = $request->validate([
             'title' => ['sometimes', 'string', 'max:190'],
@@ -44,7 +45,7 @@ class TaskItemsController extends Controller
 
     public function destroyChecklistItem(ChecklistItem $item): RedirectResponse
     {
-        Gate::authorize('update', $item->task);
+        Gate::authorize('contribute', $item->task);
 
         $item->delete();
 
@@ -65,6 +66,12 @@ class TaskItemsController extends Controller
             'body' => $validated['body'],
             'reply_to_id' => $validated['reply_to_id'] ?? null,
         ]);
+
+        // Mirror the comment into the project group chat as a reply to the
+        // task's anchor message (spec: comments show up in the conversation).
+        ProjectChat::postCommentReply($task, $request->user(), $validated['body'], $request);
+
+        ProjectActivity::ping($task->project_id, 'task-commented');
 
         return back();
     }

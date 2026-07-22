@@ -23,11 +23,23 @@ class LabelController extends Controller
         return back();
     }
 
+    public function update(Request $request, Label $label): RedirectResponse
+    {
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:80'],
+            'color' => ['required', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
+        ]);
+
+        $label->update($validated);
+
+        return back()->with('success', 'برچسب به‌روزرسانی شد.');
+    }
+
     public function destroy(Label $label): RedirectResponse
     {
         $label->tasks()->detach();
         $label->delete();
 
-        return back();
+        return back()->with('success', 'برچسب حذف شد.');
     }
 }

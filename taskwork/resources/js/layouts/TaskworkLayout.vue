@@ -5,7 +5,7 @@ import MobileBottomNav from '@/components/taskwork/MobileBottomNav.vue';
 import ToastHost from '@/components/taskwork/ToastHost.vue';
 import TopBar from '@/components/taskwork/TopBar.vue';
 import { getEcho } from '@/echo';
-import { browserNotify, requestNotificationPermission, toast } from '@/lib/toast';
+import { browserNotify, playChime, requestNotificationPermission, toast } from '@/lib/toast';
 import type { SharedData } from '@/types';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { computed, onMounted, ref, watch } from 'vue';
@@ -54,16 +54,22 @@ onMounted(() => {
     if (w.__twRealtimeBound) return;
     w.__twRealtimeBound = true;
 
+    // Per-user notification preferences (settings/profile) gate sounds/toasts.
+    const prefs = () =>
+        ((usePage<SharedData>().props.auth?.user as { prefs?: Record<string, boolean> } | undefined)?.prefs ?? {}) as Record<string, boolean>;
+
     echo.private(`user.${me.value.id}`)
         .notification((n: { title?: string; body?: string }) => {
             toast(n.body ? `${n.title} — ${n.body}` : (n.title ?? 'اعلان جدید'), 'info', 6000);
+            if (prefs().sound_notifications !== false) playChime('notification');
             browserNotify(n.title ?? 'تسک‌ورک', n.body);
             window.dispatchEvent(new CustomEvent('tw:notification'));
         })
         .listen('MessageSent', (m: { body?: string | null; user?: { name?: string } | null }) => {
             router.reload({ only: ['unreadChats'] });
             window.dispatchEvent(new CustomEvent('tw:chat-ping', { detail: m }));
-            if (!window.location.pathname.startsWith('/chat')) {
+            if (prefs().sound_messages !== false) playChime('message');
+            if (!window.location.pathname.startsWith('/chat') && prefs().toast_messages !== false) {
                 toast(`پیام جدید از ${m.user?.name ?? '—'}`, 'info');
                 browserNotify(`پیام جدید از ${m.user?.name ?? 'تسک‌ورک'}`, m.body ?? 'پیوست');
             }
@@ -78,7 +84,7 @@ onMounted(() => {
         <TopBar @open-coworkers="coworkersOpen = true" />
         <HorizontalNav class="hidden md:flex" />
 
-        <main class="mx-auto w-full max-w-7xl flex-1 px-4 pb-20 pt-4 md:pb-6">
+        <main class="w-full flex-1 px-4 pb-20 pt-4 md:px-6 md:pb-6">
             <slot />
         </main>
 

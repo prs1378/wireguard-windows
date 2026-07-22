@@ -25,6 +25,14 @@ class ProjectResource extends JsonResource
             'avatar_text' => $this->avatar_text,
             'description' => $this->description,
             'is_archived' => $this->is_archived,
+            'my_tasks_total' => $this->when(
+                isset($this->my_tasks_count),
+                fn () => (int) $this->my_tasks_count,
+            ),
+            'my_tasks_done' => $this->when(
+                isset($this->my_tasks_done_count),
+                fn () => (int) $this->my_tasks_done_count,
+            ),
             'tasks_total' => $this->whenCounted('tasks'),
             'tasks_done' => $this->when(
                 isset($this->tasks_done_count),

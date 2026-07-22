@@ -8,7 +8,9 @@ import { Mic, MicOff, PhoneOff, Video, VideoOff } from 'lucide-vue-next';
 import Peer, { type MediaConnection } from 'peerjs';
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 
-const props = defineProps<{ project: { id: number; name: string; color: string } }>();
+const props = defineProps<{
+    room: { key: string; name: string; color: string; back: string };
+}>();
 
 interface MeetConfig {
     peer_host: string | null;
@@ -42,7 +44,7 @@ let peer: Peer | null = null;
 const calls = new Map<string, MediaConnection>();
 
 /** peer-id convention shared by all members of the room. */
-const peerIdOf = (userId: number) => `tw-p${props.project.id}-u${userId}`;
+const peerIdOf = (userId: number) => `tw-${props.room.key}-u${userId}`;
 
 const remotes = reactive<Record<string, { member: RoomMember | null; stream: MediaStream }>>({});
 const roster = reactive<Record<number, RoomMember>>({});
@@ -128,7 +130,7 @@ onMounted(async () => {
         const echo = getEcho();
         if (!echo || !me.value) return;
 
-        echo.join(`meet.project.${props.project.id}`)
+        echo.join(`meet.${props.room.key}`)
             .here((members: RoomMember[]) => {
                 members.forEach((m) => {
                     roster[m.id] = m;
@@ -160,7 +162,7 @@ const toggleCam = () => {
 
 const hangup = () => {
     cleanup();
-    window.history.length > 1 ? window.history.back() : (window.location.href = `/projects/${props.project.id}`);
+    window.history.length > 1 ? window.history.back() : (window.location.href = props.room.back);
 };
 
 const cleanup = () => {
@@ -170,7 +172,7 @@ const cleanup = () => {
     peer = null;
     localStream?.getTracks().forEach((t) => t.stop());
     localStream = null;
-    getEcho()?.leave(`meet.project.${props.project.id}`);
+    getEcho()?.leave(`meet.${props.room.key}`);
 };
 onBeforeUnmount(cleanup);
 
@@ -183,15 +185,15 @@ const setVideoRef = (el: unknown, stream: MediaStream) => {
 </script>
 
 <template>
-    <Head :title="'جلسه آنلاین — ' + project.name" />
+    <Head :title="'جلسه آنلاین — ' + room.name" />
 
     <div dir="rtl" class="flex min-h-svh flex-col bg-[#14161d] text-white">
         <header class="flex flex-none items-center gap-3 px-5 py-3">
-            <span class="grid h-9 w-9 place-items-center rounded-xl text-sm font-extrabold text-white" :style="{ background: project.color }">
-                {{ project.name.slice(0, 2) }}
+            <span class="grid h-9 w-9 place-items-center rounded-xl text-sm font-extrabold text-white" :style="{ background: room.color }">
+                {{ room.name.slice(0, 2) }}
             </span>
             <div>
-                <div class="text-sm font-extrabold">جلسه آنلاین «{{ project.name }}»</div>
+                <div class="text-sm font-extrabold">جلسه آنلاین «{{ room.name }}»</div>
                 <div class="text-[11px] text-white/50">
                     <template v-if="status === 'live'">{{ faNum(remoteList.length + 1) }} نفر در جلسه</template>
                     <template v-else-if="status === 'connecting'">در حال اتصال…</template>

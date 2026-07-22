@@ -23,6 +23,33 @@ export function dismissToast(id: number): void {
     toastState.items = toastState.items.filter((t) => t.id !== id);
 }
 
+/** Short WebAudio chime — no asset files needed. */
+export function playChime(kind: 'message' | 'notification' = 'notification'): void {
+    try {
+        const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        const ctx = new Ctx();
+        const notes = kind === 'message' ? [880] : [660, 880];
+
+        notes.forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = freq;
+            const t = ctx.currentTime + i * 0.12;
+            gain.gain.setValueAtTime(0.0001, t);
+            gain.gain.exponentialRampToValueAtTime(0.12, t + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+            osc.connect(gain).connect(ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.3);
+        });
+
+        setTimeout(() => ctx.close(), 800);
+    } catch {
+        /* audio blocked before first user gesture — fine */
+    }
+}
+
 /** Browser notification (only when the tab is hidden — toasts cover the rest). */
 export function browserNotify(title: string, body?: string): void {
     if (!('Notification' in window)) return;

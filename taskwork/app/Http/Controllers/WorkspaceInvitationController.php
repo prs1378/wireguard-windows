@@ -53,6 +53,8 @@ class WorkspaceInvitationController extends Controller
             'token' => $token,
             'workspaceName' => $invitation->workspace->name,
             'inviterName' => $invitation->createdBy?->name,
+            'alreadyMember' => auth()->check() && $invitation->workspace
+                ->members()->where('user_id', auth()->id())->exists(),
         ]);
     }
 

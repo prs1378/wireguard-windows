@@ -7,8 +7,8 @@ import { getEcho } from '@/echo';
 import TaskworkLayout from '@/layouts/TaskworkLayout.vue';
 import { faNum } from '@/lib/fa';
 import type { SharedData } from '@/types';
-import { router, useForm, usePage } from '@inertiajs/vue3';
-import { BarChart3, ClipboardList, LoaderCircle, Paperclip, Pin, Plus, Reply, Send, Users, X } from 'lucide-vue-next';
+import { Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { BarChart3, ClipboardList, LoaderCircle, Paperclip, Pin, Plus, Reply, Send, Settings2, Trash2, Users, Video, X } from 'lucide-vue-next';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 interface ConversationRow {
@@ -37,12 +37,15 @@ interface MessageRow {
     day_label: string | null;
     date_key: string;
     poll?: { options: { index: number; text: string; votes: number }[]; total: number; my_vote: number | null } | null;
+    task?: { id: number; title: string; is_completed: boolean } | null;
     user: { id: number; name: string; initials: string; avatar_color: string | null } | null;
 }
 
 interface ActiveConversation extends ConversationRow {
     other_user_id?: number | null;
     pinned?: string | null;
+    created_by?: number | null;
+    participants?: { id: number; name: string; initials: string; avatar_color: string | null }[];
     reads: { user_id: number; last_read_message_id: number | null }[];
 }
 
@@ -252,6 +255,42 @@ const submitMinutes = () => {
     });
 };
 
+/* group management */
+const manageOpen = ref(false);
+const canManageGroup = computed(
+    () => props.active?.type === 'group'
+        && (props.active.created_by === me.value?.id || (page.props.currentWorkspace as { role?: string } | null)?.role !== 'member'),
+);
+const manageForm = useForm({ name: '', color: '#2b90d9' });
+const GROUP_COLORS = ['#2b90d9', '#1f9d63', '#e0a020', '#d9482b', '#7c3aed', '#0d9488', '#be123c'];
+const openManage = () => {
+    if (!props.active) return;
+    manageForm.name = props.active.title;
+    manageForm.color = props.active.color ?? '#2b90d9';
+    manageOpen.value = true;
+};
+const saveManage = () => {
+    if (!props.active) return;
+    manageForm.patch(route('conversations.update', props.active.id), { preserveScroll: true });
+};
+const addableMembers = computed(() =>
+    coworkers.value.filter((c) => !(props.active?.participants ?? []).some((p) => p.id === c.id)),
+);
+const addMember = (id: number) =>
+    router.post(route('conversations.participants.store', props.active!.id), { member_ids: [id] }, { preserveScroll: true });
+const removeMember = (id: number) =>
+    router.delete(route('conversations.participants.destroy', [props.active!.id, id]), { preserveScroll: true });
+const leaveGroup = () => {
+    if (!props.active || !me.value) return;
+    if (!confirm('از این گروه خارج می‌شوید؟')) return;
+    router.delete(route('conversations.participants.destroy', [props.active.id, me.value.id]));
+};
+const deleteGroup = () => {
+    if (!props.active) return;
+    if (!confirm(`گروه «${props.active.title}» با همه پیام‌هایش حذف شود؟`)) return;
+    router.delete(route('conversations.destroy', props.active.id));
+};
+
 /* new group modal */
 const groupOpen = ref(false);
 const groupForm = useForm({ name: '', member_ids: [] as number[] });
@@ -356,6 +395,23 @@ const submitGroup = () =>
                                 <span v-else>{{ active.subtitle ?? '' }}</span>
                             </div>
                         </div>
+                        <a
+                            :href="route('conversations.meet', active.id)"
+                            target="_blank"
+                            rel="noopener"
+                            class="grid h-8 w-8 flex-none place-items-center rounded-full bg-[var(--blue-50)] text-[var(--blue-600)] hover:bg-[var(--blue-100)]"
+                            title="جلسه آنلاین"
+                        >
+                            <Video class="h-4 w-4" />
+                        </a>
+                        <button
+                            v-if="active.type === 'group'"
+                            class="grid h-8 w-8 flex-none place-items-center rounded-full bg-[var(--slate-50)] text-[var(--slate-500)] hover:bg-[var(--slate-100)]"
+                            title="مدیریت گروه"
+                            @click="openManage"
+                        >
+                            <Settings2 class="h-4 w-4" />
+                        </button>
                     </header>
 
                     <!-- pinned minutes bar -->
@@ -384,6 +440,25 @@ const submitGroup = () =>
                             >
                                 {{ m.body }}
                             </div>
+
+                            <!-- task anchor card (project conversations) -->
+                            <Link
+                                v-else-if="m.type === 'task'"
+                                :href="active.project_id ? route('projects.show', active.project_id) : '#'"
+                                class="w-full max-w-[92%] self-center rounded-xl border border-[var(--blue-200)] bg-white px-3.5 py-2 text-start shadow-sm transition-colors hover:border-[var(--blue-400)]"
+                            >
+                                <div class="flex items-center gap-2">
+                                    <span class="text-[13px]" :class="m.task?.is_completed ? 'text-[var(--success-500)]' : 'text-[var(--blue-500)]'">✓</span>
+                                    <span
+                                        class="min-w-0 flex-1 truncate text-[12px] font-extrabold"
+                                        :class="m.task?.is_completed ? 'text-[var(--text-muted)] line-through' : 'text-[var(--text-strong)]'"
+                                    >
+                                        {{ m.task?.title ?? m.body }}
+                                    </span>
+                                    <span class="flex-none text-[9.5px] text-[var(--slate-400)]">{{ m.time }}</span>
+                                </div>
+                                <div class="mt-0.5 text-[10px] text-[var(--text-muted)]">وظیفه توسط {{ m.user?.name }} ایجاد شد</div>
+                            </Link>
 
                             <!-- mine: inline-start (right in RTL), blue -->
                             <div v-else-if="m.user?.id === me?.id" class="max-w-[78%] self-start">
@@ -537,6 +612,78 @@ const submitGroup = () =>
                 </template>
             </section>
         </div>
+
+        <!-- group management modal -->
+        <Dialog :open="manageOpen" @update:open="(v: boolean) => (manageOpen = v)">
+            <DialogContent v-if="active" class="max-h-[88vh] max-w-md overflow-y-auto" dir="rtl">
+                <DialogTitle class="text-base font-extrabold text-[var(--text-strong)]">مدیریت گروه «{{ active.title }}»</DialogTitle>
+
+                <form v-if="canManageGroup" class="mt-3 flex flex-col gap-3" @submit.prevent="saveManage">
+                    <div>
+                        <label class="mb-1 block text-xs font-bold text-[var(--text-muted)]">نام گروه</label>
+                        <Input v-model="manageForm.name" required />
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-bold text-[var(--text-muted)]">رنگ گروه</label>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button
+                                v-for="c in GROUP_COLORS"
+                                :key="c"
+                                type="button"
+                                class="h-6 w-6 rounded-full"
+                                :style="{ background: c, outline: manageForm.color === c ? '2px solid var(--slate-900)' : 'none', outlineOffset: '2px' }"
+                                @click="manageForm.color = c"
+                            />
+                        </div>
+                    </div>
+                    <Button type="submit" size="sm" class="self-start" :disabled="manageForm.processing">ذخیره</Button>
+                </form>
+
+                <div class="mt-4">
+                    <div class="mb-1.5 text-xs font-extrabold text-[var(--text-strong)]">اعضا ({{ faNum((active.participants ?? []).length) }})</div>
+                    <div class="flex flex-col gap-1">
+                        <div v-for="p in active.participants ?? []" :key="p.id" class="flex items-center gap-2 rounded-lg px-1 py-1">
+                            <UserAvatar :initials="p.initials" :color="p.avatar_color" :size="24" />
+                            <span class="flex-1 text-xs font-bold text-[var(--text-body)]">
+                                {{ p.name }}
+                                <span v-if="p.id === active.created_by" class="text-[9.5px] text-[var(--text-muted)]">(سازنده گروه)</span>
+                            </span>
+                            <button
+                                v-if="canManageGroup && p.id !== active.created_by && p.id !== me?.id"
+                                class="text-[var(--slate-300)] hover:text-[var(--danger-500)]"
+                                title="حذف از گروه"
+                                @click="removeMember(p.id)"
+                            >
+                                <X class="h-3.5 w-3.5" />
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div v-if="canManageGroup && addableMembers.length" class="mt-3">
+                    <div class="mb-1.5 text-xs font-extrabold text-[var(--text-strong)]">افزودن عضو</div>
+                    <div class="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto">
+                        <button
+                            v-for="c in addableMembers"
+                            :key="c.id"
+                            class="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-default)] px-2.5 py-1 text-[11px] font-bold hover:border-[var(--blue-400)]"
+                            @click="addMember(c.id)"
+                        >
+                            <UserAvatar :initials="c.initials" :color="c.avatar_color" :size="18" />
+                            {{ c.name }} +
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mt-5 flex items-center gap-3 border-t border-[var(--border-subtle)] pt-3">
+                    <button class="text-xs font-bold text-[var(--warning-500)] hover:underline" @click="leaveGroup">خروج از گروه</button>
+                    <button v-if="canManageGroup" class="ms-auto inline-flex items-center gap-1 text-xs font-bold text-[var(--danger-500)] hover:underline" @click="deleteGroup">
+                        <Trash2 class="h-3.5 w-3.5" />
+                        حذف گروه
+                    </button>
+                </div>
+            </DialogContent>
+        </Dialog>
 
         <!-- new poll modal -->
         <Dialog :open="pollOpen" @update:open="(v: boolean) => (pollOpen = v)">

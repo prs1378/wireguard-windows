@@ -5,7 +5,12 @@ import Pusher from 'pusher-js';
 // the app works without a running websocket server (e.g. CI).
 let echo: Echo<'reverb'> | null = null;
 
-const key = import.meta.env.VITE_REVERB_APP_KEY as string | undefined;
+// Docker builds bake these as build args; unset ones arrive as EMPTY STRINGS,
+// so use || (not ??) — an empty wsHost silently kills every realtime feature.
+const key = (import.meta.env.VITE_REVERB_APP_KEY as string | undefined) || undefined;
+const host = (import.meta.env.VITE_REVERB_HOST as string | undefined) || window.location.hostname;
+const port = Number((import.meta.env.VITE_REVERB_PORT as string | undefined) || 8081);
+const scheme = (import.meta.env.VITE_REVERB_SCHEME as string | undefined) || 'http';
 
 if (key) {
     (window as unknown as { Pusher: typeof Pusher }).Pusher = Pusher;
@@ -13,10 +18,10 @@ if (key) {
     echo = new Echo({
         broadcaster: 'reverb',
         key,
-        wsHost: (import.meta.env.VITE_REVERB_HOST as string) ?? window.location.hostname,
-        wsPort: Number(import.meta.env.VITE_REVERB_PORT ?? 80),
-        wssPort: Number(import.meta.env.VITE_REVERB_PORT ?? 443),
-        forceTLS: ((import.meta.env.VITE_REVERB_SCHEME as string) ?? 'https') === 'https',
+        wsHost: host,
+        wsPort: port,
+        wssPort: port,
+        forceTLS: scheme === 'https',
         enabledTransports: ['ws', 'wss'],
     });
 }

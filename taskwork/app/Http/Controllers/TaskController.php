@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Tasks\CompleteTask;
 use App\Actions\Tasks\MoveTask;
+use App\Events\ProjectActivity;
 use App\Events\TaskMoved;
 use App\Http\Requests\StoreTaskRequest;
 use App\Http\Resources\TaskDetailResource;
@@ -11,6 +12,7 @@ use App\Models\BoardColumn;
 use App\Models\Project;
 use App\Models\Task;
 use App\Notifications\TaskAssigned;
+use App\Support\ProjectChat;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -34,7 +36,7 @@ class TaskController extends Controller
             $data['board_column_id'] = null;
         }
 
-        DB::transaction(function () use ($data, $user, $request) {
+        $task = DB::transaction(function () use ($data, $user, $request) {
             $task = Task::create([
                 'workspace_id' => app('workspace')->id,
                 'project_id' => $data['project_id'] ?? null,
@@ -73,7 +75,12 @@ class TaskController extends Controller
                     'size' => $file->getSize() ?: 0,
                 ]);
             }
+
+            return $task;
         });
+
+        ProjectActivity::ping($task->project_id, 'task-created');
+        ProjectChat::postTaskAnchor($task, $user, $request);
 
         return back()->with('status', 'task-created');
     }
@@ -83,7 +90,7 @@ class TaskController extends Controller
         Gate::authorize('view', $task);
 
         $task->load(['project', 'assignees', 'completers', 'creator', 'completedBy',
-            'checklistItems', 'comments.user', 'attachments'])
+            'checklistItems', 'comments.user', 'attachments', 'labels'])
             ->loadCount(['checklistItems', 'comments', 'attachments'])
             ->loadCount(['checklistItems as checklist_items_done_count' => fn ($q) => $q->where('is_done', true)]);
 
@@ -121,6 +128,8 @@ class TaskController extends Controller
             }
         });
 
+        ProjectActivity::ping($task->project_id, 'task-updated');
+
         return back();
     }
 
@@ -129,6 +138,8 @@ class TaskController extends Controller
         Gate::authorize('view', $task);
 
         $action->handle($task, $request->user());
+
+        ProjectActivity::ping($task->project_id, 'task-completed');
 
         return back()->with('success', 'وظیفه «'.$task->title.'» انجام شد ✓');
     }
@@ -139,12 +150,14 @@ class TaskController extends Controller
 
         $action->reopen($task, $request->user());
 
+        ProjectActivity::ping($task->project_id, 'task-reopened');
+
         return back()->with('info', 'وظیفه دوباره باز شد.');
     }
 
     public function move(Request $request, Task $task, MoveTask $action): RedirectResponse
     {
-        Gate::authorize('update', $task);
+        Gate::authorize('contribute', $task);
 
         $validated = $request->validate([
             'board_column_id' => ['required', 'integer', 'exists:board_columns,id'],
@@ -172,7 +185,9 @@ class TaskController extends Controller
     {
         Gate::authorize('delete', $task);
 
+        $projectId = $task->project_id;
         $task->delete();
+        ProjectActivity::ping($projectId, 'task-deleted');
 
         return back()->with('success', 'وظیفه حذف شد.');
     }

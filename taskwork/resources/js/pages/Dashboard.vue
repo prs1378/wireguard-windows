@@ -57,7 +57,7 @@ const CARDS = computed(() => [
         <!-- profile card -->
         <div class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5 shadow-sm">
             <div class="flex flex-wrap items-center gap-4">
-                <UserAvatar v-if="user" :initials="user.initials" :color="user.avatar_color" :size="56" />
+                <UserAvatar v-if="user" :initials="user.initials" :color="user.avatar_color" :src="(user as any)?.avatar_url" :size="56" />
                 <div class="min-w-0 flex-1">
                     <div class="flex flex-wrap items-center gap-2">
                         <span class="text-base font-extrabold text-[var(--text-strong)]">{{ user?.name }}</span>

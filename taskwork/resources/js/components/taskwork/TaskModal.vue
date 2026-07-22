@@ -13,6 +13,7 @@ import {
     ListChecks,
     LoaderCircle,
     Paperclip,
+    Pencil,
     Plus,
     Reply,
     Trash2,
@@ -169,6 +170,62 @@ const checklistPercent = computed(() => {
     if (items.length === 0) return 0;
     return Math.round((items.filter((i) => i.is_done).length / items.length) * 100);
 });
+
+/* ---------- edit mode (creator / project manager / workspace manager) ---------- */
+
+const editing = ref(false);
+
+const editForm = useForm({
+    title: '',
+    description: '',
+    weight: 1,
+    start_date: null as string | null,
+    due_date: null as string | null,
+    reminder_at: null as string | null,
+    assignee_ids: [] as number[],
+    label_ids: [] as number[],
+});
+
+const labelOptions = computed(() => props.labels ?? (detail.value?.labels ?? []));
+
+const startEdit = () => {
+    const d = detail.value;
+    if (!d) return;
+    editForm.clearErrors();
+    editForm.title = d.title;
+    editForm.description = d.description ?? '';
+    editForm.weight = d.weight;
+    editForm.start_date = (d as { start_date?: string | null }).start_date ?? null;
+    editForm.due_date = (d as { due_date?: string | null }).due_date ?? null;
+    const reminder = (d as { reminder_at?: string | null }).reminder_at;
+    editForm.reminder_at = reminder ? reminder.replace('T', ' ').slice(0, 16) : null;
+    editForm.assignee_ids = (d.assignees ?? []).map((a) => a.id);
+    editForm.label_ids = ((d as { labels?: { id: number }[] }).labels ?? []).map((l) => l.id);
+    editing.value = true;
+};
+
+const toggleEditAssignee = (id: number) => {
+    editForm.assignee_ids = editForm.assignee_ids.includes(id)
+        ? editForm.assignee_ids.filter((x) => x !== id)
+        : [...editForm.assignee_ids, id];
+};
+
+const toggleEditLabel = (id: number) => {
+    editForm.label_ids = editForm.label_ids.includes(id)
+        ? editForm.label_ids.filter((x) => x !== id)
+        : [...editForm.label_ids, id];
+};
+
+const submitEdit = () => {
+    if (!detail.value) return;
+    editForm.patch(route('tasks.update', detail.value.id), {
+        preserveScroll: true,
+        onSuccess: () => {
+            editing.value = false;
+            refreshAll();
+        },
+    });
+};
 
 watch(
     () => [props.open, props.taskId] as const,
@@ -359,25 +416,114 @@ const isCreate = computed(() => props.taskId === null);
                 </div>
 
                 <template v-else>
-                    <div class="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-4">
+                    <div class="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] py-4 pe-14 ps-5">
                         <DialogTitle
                             class="text-base font-extrabold leading-7"
                             :class="detail.is_completed ? 'text-[var(--text-muted)] line-through' : 'text-[var(--text-strong)]'"
                         >
                             {{ detail.title }}
                         </DialogTitle>
-                        <Button
-                            v-if="detail.can?.delete"
-                            variant="ghost"
-                            size="sm"
-                            class="text-[var(--slate-400)] hover:text-[var(--danger-500)]"
-                            @click="act('tasks.destroy', detail.id, {}, 'delete'); emit('close')"
-                        >
-                            <Trash2 class="h-4 w-4" />
-                        </Button>
+                        <div class="flex flex-none items-center gap-1">
+                            <Button
+                                v-if="detail.can?.update && !editing"
+                                variant="ghost"
+                                size="sm"
+                                class="text-[var(--slate-400)] hover:text-[var(--blue-600)]"
+                                title="ویرایش وظیفه"
+                                @click="startEdit"
+                            >
+                                <Pencil class="h-4 w-4" />
+                            </Button>
+                            <Button
+                                v-if="detail.can?.delete"
+                                variant="ghost"
+                                size="sm"
+                                class="text-[var(--slate-400)] hover:text-[var(--danger-500)]"
+                                @click="act('tasks.destroy', detail.id, {}, 'delete'); emit('close')"
+                            >
+                                <Trash2 class="h-4 w-4" />
+                            </Button>
+                        </div>
                     </div>
 
-                    <div class="flex flex-col gap-4 px-5 pb-5 pt-4">
+                    <!-- edit form -->
+                    <form v-if="editing" class="flex flex-col gap-4 px-5 pb-5 pt-4" @submit.prevent="submitEdit">
+                        <div>
+                            <label class="mb-1 block text-xs font-bold text-[var(--text-muted)]">عنوان فعالیت</label>
+                            <Input v-model="editForm.title" required class="h-10 text-sm font-semibold" />
+                            <p v-if="editForm.errors.title" class="mt-1 text-xs font-bold text-[var(--danger-500)]">{{ editForm.errors.title }}</p>
+                        </div>
+                        <div>
+                            <label class="mb-1 block text-xs font-bold text-[var(--text-muted)]">توضیحات</label>
+                            <textarea
+                                v-model="editForm.description"
+                                rows="3"
+                                class="w-full rounded-lg border border-[var(--border-default)] bg-white p-2.5 text-xs leading-6"
+                            />
+                        </div>
+                        <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                            <div>
+                                <label class="mb-1 block text-xs font-bold text-[var(--text-muted)]">وزن (۱-۱۰)</label>
+                                <Input v-model.number="editForm.weight" type="number" min="1" max="10" dir="ltr" class="h-9" />
+                            </div>
+                            <div>
+                                <label class="mb-1 block text-xs font-bold text-[var(--text-muted)]">تاریخ شروع</label>
+                                <JalaliDatePicker v-model="editForm.start_date" />
+                            </div>
+                            <div>
+                                <label class="mb-1 block text-xs font-bold text-[var(--text-muted)]">مهلت انجام</label>
+                                <JalaliDatePicker v-model="editForm.due_date" />
+                            </div>
+                            <div>
+                                <label class="mb-1 block text-xs font-bold text-[var(--text-muted)]">یادآوری</label>
+                                <JalaliDatePicker v-model="editForm.reminder_at" type="datetime" />
+                            </div>
+                        </div>
+                        <div>
+                            <label class="mb-1 block text-xs font-bold text-[var(--text-muted)]">مسؤولین انجام</label>
+                            <div class="flex flex-wrap gap-1.5">
+                                <button
+                                    v-for="c in coworkers"
+                                    :key="c.id"
+                                    type="button"
+                                    class="inline-flex items-center gap-1.5 rounded-full border-[1.5px] py-0.5 pe-2.5 ps-1 text-[11.5px] font-semibold"
+                                    :class="editForm.assignee_ids.includes(c.id)
+                                        ? 'border-[var(--blue-400)] bg-[var(--blue-50)] text-[var(--blue-700)]'
+                                        : 'border-[var(--border-default)] text-[var(--text-body)] opacity-70 hover:opacity-100'"
+                                    @click="toggleEditAssignee(c.id)"
+                                >
+                                    <UserAvatar :initials="c.initials" :color="c.avatar_color" :size="18" />
+                                    {{ c.name }}
+                                </button>
+                            </div>
+                        </div>
+                        <div v-if="labelOptions.length">
+                            <label class="mb-1 block text-xs font-bold text-[var(--text-muted)]">برچسب‌ها</label>
+                            <div class="flex flex-wrap gap-1.5">
+                                <button
+                                    v-for="l in labelOptions"
+                                    :key="l.id"
+                                    type="button"
+                                    class="rounded-full border-[1.5px] px-2.5 py-0.5 text-[10.5px] font-bold"
+                                    :style="editForm.label_ids.includes(l.id)
+                                        ? { borderColor: l.color, background: l.color, color: '#fff' }
+                                        : { borderColor: l.color, color: l.color }"
+                                    @click="toggleEditLabel(l.id)"
+                                >
+                                    {{ l.title }}
+                                </button>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 border-t border-[var(--border-subtle)] pt-4">
+                            <Button type="submit" :disabled="editForm.processing">
+                                <LoaderCircle v-if="editForm.processing" class="h-4 w-4 animate-spin" />
+                                ذخیره تغییرات
+                            </Button>
+                            <Button type="button" variant="outline" @click="editing = false">انصراف</Button>
+                        </div>
+                    </form>
+
+                    <div v-if="!editing" class="flex flex-col gap-4 px-5 pb-5 pt-4">
                         <div class="flex flex-wrap items-center gap-1.5">
                             <span v-if="detail.project" class="inline-flex items-center gap-1 rounded-full bg-[var(--slate-50)] px-2.5 py-0.5 text-[10.5px] font-bold text-[var(--text-body)]">
                                 <span class="h-2 w-2 rounded-full" :style="{ background: detail.project.color }"></span>

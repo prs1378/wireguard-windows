@@ -9,6 +9,7 @@ const props = defineProps<{
     token?: string;
     workspaceName?: string;
     inviterName?: string | null;
+    alreadyMember?: boolean;
 }>();
 
 const page = usePage<SharedData>();
@@ -31,6 +32,18 @@ const accept = () => router.post(route('invitations.accept', props.token));
                 <Link :href="route('login')" class="mt-6 inline-block text-sm font-bold text-[var(--text-link)]">
                     رفتن به صفحه ورود
                 </Link>
+            </template>
+
+            <!-- already a member: no join button, just go there -->
+            <template v-else-if="alreadyMember">
+                <p class="text-sm leading-7 text-[var(--text-body)]">
+                    شما از قبل عضو میزکار
+                    «<b>{{ workspaceName }}</b>»
+                    هستید ✓
+                </p>
+                <Button as-child class="mt-6 w-full">
+                    <Link :href="route('dashboard')">رفتن به میزکار</Link>
+                </Button>
             </template>
 
             <template v-else>

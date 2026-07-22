@@ -34,8 +34,22 @@ class User extends Authenticatable
         'password',
         'avatar',
         'avatar_color',
+        'notification_prefs',
         'last_seen_at',
     ];
+
+    /** Default per-user notification preferences (merged over stored values). */
+    public const DEFAULT_NOTIFICATION_PREFS = [
+        'sound_messages' => true,
+        'sound_notifications' => true,
+        'toast_messages' => true,
+    ];
+
+    /** @return array<string, bool> */
+    public function notificationPrefs(): array
+    {
+        return array_merge(self::DEFAULT_NOTIFICATION_PREFS, (array) ($this->notification_prefs ?? []));
+    }
 
     /**
      * The attributes that should be hidden for serialization.
@@ -58,6 +72,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'last_seen_at' => 'datetime',
             'password' => 'hashed',
+            'notification_prefs' => 'array',
         ];
     }
 

@@ -2,10 +2,12 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -44,8 +46,10 @@ class HandleInertiaRequests extends Middleware
                     'mobile' => $user->mobile,
                     'email' => $user->email,
                     'avatar' => $user->avatar,
+                    'avatar_url' => $user->avatar ? Storage::url($user->avatar) : null,
                     'avatar_color' => $user->avatar_color,
                     'initials' => $user->initials(),
+                    'prefs' => $user->notificationPrefs(),
                 ],
             ],
             'currentWorkspace' => $this->currentWorkspace($user, $workspace),
@@ -54,6 +58,7 @@ class HandleInertiaRequests extends Middleware
                 ->map(fn (Workspace $w) => ['id' => $w->id, 'name' => $w->name, 'slug' => $w->slug]),
             'coworkers' => fn () => $this->coworkers($workspace),
             'unreadChats' => fn () => $this->unreadChats($user, $workspace),
+            'taskBadges' => fn () => $this->taskBadges($user, $workspace),
             'flash' => [
                 'success' => $request->session()->get('success'),
                 'error' => $request->session()->get('error'),
@@ -109,6 +114,23 @@ class HandleInertiaRequests extends Middleware
      *
      * @return array<int, array<string, mixed>>
      */
+    /**
+     * Nav badges: red = my delayed open tasks, green = my tasks due today.
+     *
+     * @return array{delayed: int, today: int}
+     */
+    private function taskBadges(?User $user, ?Workspace $workspace): array
+    {
+        if ($user === null || $workspace === null) {
+            return ['delayed' => 0, 'today' => 0];
+        }
+
+        return [
+            'delayed' => Task::query()->assignedTo($user)->open()->delayed()->count(),
+            'today' => Task::query()->assignedTo($user)->open()->whereDate('due_date', today())->count(),
+        ];
+    }
+
     private function coworkers(?Workspace $workspace): array
     {
         if ($workspace === null) {
@@ -124,6 +146,7 @@ class HandleInertiaRequests extends Middleware
                 'member_id' => $member->id,
                 'name' => $member->user->name,
                 'avatar_color' => $member->user->avatar_color,
+                'avatar_url' => $member->user->avatar ? Storage::url($member->user->avatar) : null,
                 'initials' => $member->user->initials(),
                 'job_title' => $member->job_title,
                 'status_message' => $member->status_message,

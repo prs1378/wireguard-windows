@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Customer;
+use App\Models\Label;
 use App\Models\Project;
 use App\Support\Jalali;
 use Illuminate\Http\RedirectResponse;
@@ -51,6 +52,7 @@ class CustomerController extends Controller
                     'last_contact' => Jalali::relative($c->last_contact_at),
                 ]),
             'filters' => ['status' => $status ?: 'all', 'q' => $q],
+            'labels' => Label::orderBy('title')->get(['id', 'title', 'color']),
         ]);
     }
 
@@ -172,6 +174,7 @@ class CustomerController extends Controller
                     'description' => $ch->description,
                 ]),
             'projects' => $projects,
+            'labels' => Label::orderBy('title')->get(['id', 'title', 'color']),
             'canUpdate' => Gate::allows('update', $customer),
         ]);
     }

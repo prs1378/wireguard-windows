@@ -2,9 +2,148 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ===== Modam FaNum — app-wide Persian font (self-hosted, no CDN) ===== */
+@font-face {
+    font-family: 'Modam FaNum';
+    src: url('/fonts/ModamFaNum-Regular.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Modam FaNum';
+    src: url('/fonts/ModamFaNum-Medium.woff2') format('woff2');
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Modam FaNum';
+    src: url('/fonts/ModamFaNum-SemiBold.woff2') format('woff2');
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Modam FaNum';
+    src: url('/fonts/ModamFaNum-Bold.woff2') format('woff2');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Modam FaNum';
+    src: url('/fonts/ModamFaNum-ExtraBold.woff2') format('woff2');
+    font-weight: 800;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Modam FaNum';
+    src: url('/fonts/ModamFaNum-Black.woff2') format('woff2');
+    font-weight: 900;
+    font-style: normal;
+    font-display: swap;
+}
+
 body,
 html {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Modam FaNum', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+}
+
+/* ===== TaskWork design tokens (source: taskwork-docs/design/tokens/colors.css) ===== */
+:root {
+    /* Brand base palette */
+    --blue-500: #2b90d9;
+    --slate-900: #282c37;
+
+    /* Blue ramp (derived from #2b90d9) */
+    --blue-50: #eef6fc;
+    --blue-100: #d4e9f7;
+    --blue-200: #a9d3ef;
+    --blue-300: #6fb4e5;
+    --blue-400: #4aa1df;
+    --blue-600: #1f77bb;
+    --blue-700: #1a5f96;
+    --blue-800: #184e79;
+    --blue-900: #163f60;
+
+    /* Slate / neutral ramp (derived from #282c37) */
+    --slate-950: #1b1e26;
+    --slate-800: #363b49;
+    --slate-700: #474d5d;
+    --slate-600: #5d6577;
+    --slate-500: #77809a;
+    --slate-400: #9baec8;
+    --slate-300: #b9c5d6;
+    --slate-200: #d9e1e8;
+    --slate-100: #e9eef3;
+    --slate-50: #f4f7fa;
+
+    /* Surface / background */
+    --white: #ffffff;
+    --bg-app: #f7f8fc;
+    --bg-subtle: #f1f3f9;
+
+    /* Semantic status */
+    --success-500: #1f9d63;
+    --success-50: #e6f5ee;
+    --warning-500: #e0a020;
+    --warning-50: #fbf3e1;
+    --danger-500: #d9482b;
+    --danger-50: #fbe9e5;
+
+    /* Semantic aliases */
+    --color-primary: var(--blue-500);
+    --color-primary-hover: var(--blue-600);
+    --color-primary-active: var(--blue-700);
+    --color-primary-soft: var(--blue-50);
+
+    --text-strong: var(--slate-900);
+    --text-body: var(--slate-700);
+    --text-muted: var(--slate-500);
+    --text-on-primary: var(--white);
+    --text-link: var(--blue-600);
+    --text-link-hover: var(--blue-700);
+
+    --surface-page: var(--bg-app);
+    --surface-card: var(--white);
+    --surface-raised: var(--white);
+    --surface-inverse: var(--slate-900);
+
+    --border-subtle: var(--slate-100);
+    --border-default: var(--slate-200);
+    --border-strong: var(--slate-300);
+    --border-focus: var(--blue-400);
+
+    /* Elevation / motion (used by the design mock) */
+    --shadow-xs: 0 1px 2px rgba(27, 30, 38, 0.06);
+    --shadow-md: 0 6px 16px rgba(27, 30, 38, 0.08);
+    --shadow-lg: 0 12px 32px rgba(27, 30, 38, 0.16);
+    --shadow-primary: 0 4px 12px rgba(43, 144, 217, 0.3);
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --dur-base: 0.2s;
+}
+
+@keyframes tw-fade {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.tw-fade {
+    animation: tw-fade 0.25s var(--ease-out);
 }
 
 @layer base {

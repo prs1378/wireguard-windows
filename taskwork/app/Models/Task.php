@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToWorkspace;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,7 +12,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Task extends Model
 {
-    use HasFactory, SoftDeletes;
+    use BelongsToWorkspace, HasFactory, SoftDeletes;
 
     /**
      * The attributes that are mass assignable.
@@ -78,17 +79,12 @@ class Task extends Model
 
     public function users(): BelongsToMany
     {
-        return $this->belongsToMany(\App\Models\ConversationUser::class);
+        return $this->belongsToMany(User::class);
     }
 
     public function labels(): BelongsToMany
     {
         return $this->belongsToMany(Label::class);
-    }
-
-    public function workspace(): BelongsTo
-    {
-        return $this->belongsTo(Workspace::class);
     }
 
     public function project(): BelongsTo
@@ -103,12 +99,12 @@ class Task extends Model
 
     public function creator(): BelongsTo
     {
-        return $this->belongsTo(\App\Models\ConversationUser::class);
+        return $this->belongsTo(User::class);
     }
 
     public function completedBy(): BelongsTo
     {
-        return $this->belongsTo(\App\Models\ConversationUser::class);
+        return $this->belongsTo(User::class, 'completed_by');
     }
 
     public function recurrence(): BelongsTo

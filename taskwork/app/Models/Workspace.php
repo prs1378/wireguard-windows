@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Workspace extends Model
@@ -36,9 +37,26 @@ class Workspace extends Model
         ];
     }
 
-    public function workspaceMembers(): HasMany
+    public function members(): HasMany
     {
         return $this->hasMany(WorkspaceMember::class);
+    }
+
+    public function users(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'workspace_members')
+            ->withPivot(['job_title', 'role', 'status_message'])
+            ->withTimestamps();
+    }
+
+    public function invitations(): HasMany
+    {
+        return $this->hasMany(WorkspaceInvitation::class);
+    }
+
+    public function owner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'owner_id');
     }
 
     public function projects(): HasMany
@@ -66,8 +84,11 @@ class Workspace extends Model
         return $this->hasMany(Customer::class);
     }
 
-    public function owner(): BelongsTo
+    /**
+     * The membership row of the given user in this workspace, if any.
+     */
+    public function memberFor(User $user): ?WorkspaceMember
     {
-        return $this->belongsTo(\App\Models\ConversationUser::class);
+        return $this->members()->where('user_id', $user->id)->first();
     }
 }

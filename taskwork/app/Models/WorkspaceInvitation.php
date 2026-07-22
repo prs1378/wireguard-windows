@@ -36,8 +36,8 @@ class WorkspaceInvitation extends Model
             'id' => 'integer',
             'workspace_id' => 'integer',
             'created_by' => 'integer',
-            'expires_at' => 'timestamp',
-            'revoked_at' => 'timestamp',
+            'expires_at' => 'datetime',
+            'revoked_at' => 'datetime',
         ];
     }
 
@@ -48,6 +48,6 @@ class WorkspaceInvitation extends Model
 
     public function createdBy(): BelongsTo
     {
-        return $this->belongsTo(\App\Models\ConversationUser::class);
+        return $this->belongsTo(User::class, 'created_by');
     }
 }

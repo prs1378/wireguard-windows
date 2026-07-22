@@ -52,7 +52,7 @@ class Message extends Model
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(\App\Models\ConversationUser::class);
+        return $this->belongsTo(User::class);
     }
 
     public function replyTo(): BelongsTo

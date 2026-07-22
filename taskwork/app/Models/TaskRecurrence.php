@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToWorkspace;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class TaskRecurrence extends Model
 {
-    use HasFactory;
+    use BelongsToWorkspace, HasFactory;
 
     /**
      * The attributes that are mass assignable.
@@ -54,11 +55,6 @@ class TaskRecurrence extends Model
         ];
     }
 
-    public function workspace(): BelongsTo
-    {
-        return $this->belongsTo(Workspace::class);
-    }
-
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
@@ -71,6 +67,6 @@ class TaskRecurrence extends Model
 
     public function createdBy(): BelongsTo
     {
-        return $this->belongsTo(\App\Models\ConversationUser::class);
+        return $this->belongsTo(User::class, 'created_by');
     }
 }

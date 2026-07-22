@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToWorkspace;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Letter extends Model
 {
-    use HasFactory;
+    use BelongsToWorkspace, HasFactory;
 
     /**
      * The attributes that are mass assignable.
@@ -51,14 +52,9 @@ class Letter extends Model
         return $this->hasMany(LetterRecipient::class);
     }
 
-    public function workspace(): BelongsTo
-    {
-        return $this->belongsTo(Workspace::class);
-    }
-
     public function fromUser(): BelongsTo
     {
-        return $this->belongsTo(\App\Models\ConversationUser::class);
+        return $this->belongsTo(User::class);
     }
 
     public function replyTo(): BelongsTo

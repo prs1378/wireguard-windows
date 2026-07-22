@@ -2,14 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToWorkspace;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Label extends Model
 {
-    use HasFactory;
+    use BelongsToWorkspace, HasFactory;
 
     /**
      * The attributes that are mass assignable.
@@ -38,10 +38,5 @@ class Label extends Model
     public function tasks(): BelongsToMany
     {
         return $this->belongsToMany(Task::class);
-    }
-
-    public function workspace(): BelongsTo
-    {
-        return $this->belongsTo(Workspace::class);
     }
 }

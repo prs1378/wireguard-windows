@@ -1,0 +1,180 @@
+<script setup lang="ts">
+import UserAvatar from '@/components/taskwork/UserAvatar.vue';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { faNum, safeRoute } from '@/lib/fa';
+import type { SharedData } from '@/types';
+import { Link, router, usePage } from '@inertiajs/vue3';
+import { Bell, Bookmark, HelpCircle, LogOut, MessageCircle, Search, Settings, Users } from 'lucide-vue-next';
+import { computed } from 'vue';
+
+const emit = defineEmits<{ (e: 'open-coworkers'): void }>();
+
+const page = usePage<SharedData>();
+
+const user = computed(() => page.props.auth?.user);
+const currentWorkspace = computed(() => page.props.currentWorkspace ?? null);
+const workspaces = computed(() => page.props.workspaces ?? []);
+const coworkers = computed(() => page.props.coworkers ?? []);
+
+const onlineCount = computed(() => coworkers.value.filter((c) => c.online).length);
+
+/** Unread chat badge — stub until the chat phase. */
+const chatBadge = 0;
+
+function switchWorkspace(id: number) {
+    if (currentWorkspace.value?.id === id) {
+        return;
+    }
+
+    router.post(safeRoute('workspaces.switch', id));
+}
+</script>
+
+<template>
+    <header class="sticky top-0 z-40 flex h-[52px] flex-none items-center gap-3.5 bg-[color:var(--slate-900)] px-3.5 text-white">
+        <!-- Inline-start: logo + workspace switcher -->
+        <div class="flex flex-none items-center gap-2.5">
+            <div class="grid h-[30px] w-[30px] place-items-center rounded-lg bg-[color:var(--blue-500)] text-[15px] font-black text-white">ت</div>
+            <div class="text-base font-extrabold tracking-tight">تسک‌ورک</div>
+
+            <DropdownMenu>
+                <DropdownMenuTrigger
+                    class="flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[12.5px] text-[#e9eef3] hover:bg-white/15"
+                >
+                    {{ currentWorkspace?.name ?? 'میزکار' }}
+                    <span class="text-[9px] opacity-70">▾</span>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" class="w-52">
+                    <DropdownMenuLabel class="text-[11px] font-bold text-[color:var(--text-muted)]">میزکارهای شما</DropdownMenuLabel>
+                    <DropdownMenuItem
+                        v-for="workspace in workspaces"
+                        :key="workspace.id"
+                        class="cursor-pointer justify-between text-[12.5px] font-semibold"
+                        @click="switchWorkspace(workspace.id)"
+                    >
+                        {{ workspace.name }}
+                        <span
+                            v-if="currentWorkspace?.id === workspace.id"
+                            class="text-[10px] font-bold text-[color:var(--blue-600)]"
+                        >فعال</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem :as-child="true">
+                        <Link :href="safeRoute('workspaces.create')" class="block w-full cursor-pointer text-[12.5px] font-bold text-[color:var(--text-link)]">
+                            + ساخت میزکار جدید
+                        </Link>
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
+        </div>
+
+        <!-- Center: global search (desktop only) — stub -->
+        <div class="hidden flex-1 justify-center min-[780px]:flex">
+            <div class="relative w-[min(420px,40vw)]">
+                <div class="flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-[color:var(--slate-400)]">
+                    <Search class="h-[15px] w-[15px] flex-none" />
+                    <input
+                        type="text"
+                        placeholder="جستجو"
+                        class="w-full border-none bg-transparent text-[12.5px] text-white outline-none placeholder:text-[color:var(--slate-400)]"
+                    />
+                </div>
+            </div>
+        </div>
+        <div class="flex-1 min-[780px]:hidden"></div>
+
+        <!-- Inline-end: action icons -->
+        <div class="flex flex-none items-center gap-1">
+            <Link
+                :href="safeRoute('chat.index')"
+                title="گفتگو"
+                class="relative grid h-[34px] w-[34px] place-items-center rounded-[10px] text-[color:var(--slate-400)] hover:bg-white/10 hover:text-white"
+            >
+                <MessageCircle class="h-[18px] w-[18px]" />
+                <span
+                    v-if="chatBadge > 0"
+                    class="absolute start-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-[color:var(--danger-500)] px-1 text-[10px] font-bold text-white"
+                >{{ faNum(chatBadge) }}</span>
+            </Link>
+
+            <button
+                type="button"
+                title="راهنما"
+                class="hidden h-[34px] w-[34px] place-items-center rounded-[10px] text-[color:var(--slate-400)] hover:bg-white/10 hover:text-white min-[780px]:grid"
+            >
+                <HelpCircle class="h-[18px] w-[18px]" />
+            </button>
+            <button
+                type="button"
+                title="نشان‌شده‌ها"
+                class="hidden h-[34px] w-[34px] place-items-center rounded-[10px] text-[color:var(--slate-400)] hover:bg-white/10 hover:text-white min-[780px]:grid"
+            >
+                <Bookmark class="h-[17px] w-[17px]" />
+            </button>
+
+            <button
+                type="button"
+                title="همکارانم"
+                class="relative grid h-[34px] w-[34px] place-items-center rounded-[10px] text-[color:var(--slate-400)] hover:bg-white/10 hover:text-white"
+                @click="emit('open-coworkers')"
+            >
+                <Users class="h-[18px] w-[18px]" />
+                <span
+                    class="absolute start-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-[color:var(--success-500)] px-1 text-[10px] font-bold text-white"
+                >{{ faNum(onlineCount) }}</span>
+            </button>
+
+            <DropdownMenu>
+                <DropdownMenuTrigger
+                    title="اعلان‌ها"
+                    class="relative grid h-[34px] w-[34px] place-items-center rounded-[10px] text-[color:var(--slate-400)] hover:bg-white/10 hover:text-white"
+                >
+                    <Bell class="h-[18px] w-[18px]" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" class="w-[min(330px,88vw)] overflow-hidden p-0">
+                    <div class="flex items-center justify-between border-b border-[color:var(--border-subtle)] px-3.5 py-2.5">
+                        <b class="text-[12.5px] text-[color:var(--text-strong)]">اعلان‌ها</b>
+                        <button type="button" class="text-[11px] font-bold text-[color:var(--text-link)]">خواندن همه</button>
+                    </div>
+                    <div class="px-3.5 py-5 text-center text-xs text-[color:var(--text-muted)]">اعلان جدیدی ندارید</div>
+                </DropdownMenuContent>
+            </DropdownMenu>
+
+            <DropdownMenu>
+                <DropdownMenuTrigger class="ms-1 rounded-full border-2 border-white/25">
+                    <UserAvatar :initials="user?.initials" :color="user?.avatar_color" :size="30" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" class="w-56">
+                    <DropdownMenuLabel class="flex items-center gap-2">
+                        <UserAvatar :initials="user?.initials" :color="user?.avatar_color" :size="30" />
+                        <span class="min-w-0">
+                            <span class="block truncate text-[12.5px] font-bold text-[color:var(--text-strong)]">{{ user?.name }}</span>
+                            <span v-if="user?.mobile" class="block text-[11px] text-[color:var(--text-muted)]" dir="ltr">{{ user?.mobile }}</span>
+                        </span>
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem :as-child="true">
+                        <Link href="/settings/profile" class="block w-full cursor-pointer text-[12.5px] font-semibold">
+                            <Settings class="me-2 inline-block h-4 w-4 align-middle" />
+                            تنظیمات حساب
+                        </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem :as-child="true">
+                        <Link :href="safeRoute('logout')" method="post" as="button" class="block w-full cursor-pointer text-start text-[12.5px] font-semibold">
+                            <LogOut class="me-2 inline-block h-4 w-4 align-middle" />
+                            خروج
+                        </Link>
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
+        </div>
+    </header>
+</template>

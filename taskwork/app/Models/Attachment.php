@@ -43,6 +43,6 @@ class Attachment extends Model
 
     public function uploader(): BelongsTo
     {
-        return $this->belongsTo(\App\Models\ConversationUser::class);
+        return $this->belongsTo(User::class);
     }
 }

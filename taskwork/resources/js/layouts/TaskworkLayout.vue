@@ -5,6 +5,7 @@ import MobileBottomNav from '@/components/taskwork/MobileBottomNav.vue';
 import ToastHost from '@/components/taskwork/ToastHost.vue';
 import TopBar from '@/components/taskwork/TopBar.vue';
 import { getEcho } from '@/echo';
+import { registerWebPush } from '@/lib/push';
 import { browserNotify, playChime, requestNotificationPermission, toast } from '@/lib/toast';
 import type { SharedData } from '@/types';
 import { Head, router, usePage } from '@inertiajs/vue3';
@@ -46,6 +47,11 @@ watch(
  * flag stops duplicate listeners across Inertia navigations. */
 onMounted(() => {
     requestNotificationPermission();
+
+    // OS/phone push: register once permission is granted (now or after the
+    // user accepts the prompt a moment later).
+    registerWebPush(page.props.vapidPublicKey as string | null);
+    setTimeout(() => registerWebPush(page.props.vapidPublicKey as string | null), 8000);
 
     const echo = getEcho();
     if (!echo || !me.value) return;

@@ -65,6 +65,7 @@ class HandleInertiaRequests extends Middleware
                 'info' => $request->session()->get('info'),
             ],
             'meet' => config('services.meet'),
+            'vapidPublicKey' => config('webpush.vapid.public_key'),
         ]);
     }
 

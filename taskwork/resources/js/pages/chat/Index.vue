@@ -8,7 +8,7 @@ import TaskworkLayout from '@/layouts/TaskworkLayout.vue';
 import { faNum } from '@/lib/fa';
 import type { SharedData } from '@/types';
 import { Link, router, useForm, usePage } from '@inertiajs/vue3';
-import { BarChart3, ClipboardList, LoaderCircle, Paperclip, Pin, Plus, Reply, Send, Settings2, Trash2, Users, Video, X } from 'lucide-vue-next';
+import { ArrowRight, BarChart3, ClipboardList, LoaderCircle, Paperclip, Pin, Plus, Reply, Send, Settings2, Trash2, Users, Video, X } from 'lucide-vue-next';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 interface ConversationRow {
@@ -310,9 +310,12 @@ const submitGroup = () =>
 
 <template>
     <TaskworkLayout title="گفتگو">
-        <div class="flex h-[calc(100vh-160px)] overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-white">
+        <div class="flex h-[calc(100dvh-220px)] overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-white min-[780px]:h-[calc(100vh-160px)]">
             <!-- conversations column (inline start = right in RTL) -->
-            <aside class="flex w-72 flex-none flex-col border-e border-[var(--border-subtle)]">
+            <aside
+                class="flex-col border-e border-[var(--border-subtle)] min-[780px]:flex min-[780px]:w-72 min-[780px]:flex-none"
+                :class="active ? 'hidden' : 'flex w-full'"
+            >
                 <div class="flex items-center gap-1 border-b border-[var(--border-subtle)] p-2">
                     <button
                         v-for="t in [
@@ -375,7 +378,7 @@ const submitGroup = () =>
             </aside>
 
             <!-- chat window -->
-            <section class="flex min-w-0 flex-1 flex-col bg-[var(--slate-50)]">
+            <section class="min-w-0 flex-1 flex-col bg-[var(--slate-50)] min-[780px]:flex" :class="active ? 'flex' : 'hidden'">
                 <div v-if="!active" class="grid flex-1 place-items-center text-sm text-[var(--text-muted)]">
                     برای شروع مکالمه یک مخاطب را انتخاب کنید
                 </div>
@@ -383,6 +386,13 @@ const submitGroup = () =>
                 <template v-else>
                     <!-- header -->
                     <header class="flex flex-none items-center gap-2.5 border-b border-[var(--border-subtle)] bg-white px-4 py-2.5">
+                        <button
+                            class="grid h-8 w-8 flex-none place-items-center rounded-full text-[var(--slate-400)] hover:bg-[var(--slate-50)] min-[780px]:hidden"
+                            title="بازگشت به فهرست"
+                            @click="router.get(route('chat.index'), {}, { preserveState: false })"
+                        >
+                            <ArrowRight class="h-4 w-4" />
+                        </button>
                         <UserAvatar :initials="active.initials" :color="active.color" :size="34" />
                         <div class="min-w-0 flex-1">
                             <div class="truncate text-[13px] font-extrabold text-[var(--text-strong)]">{{ active.title }}</div>

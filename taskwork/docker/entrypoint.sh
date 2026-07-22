@@ -13,7 +13,18 @@ mkdir -p storage/framework/cache/data storage/framework/sessions \
 chown -R www-data:www-data storage bootstrap/cache 2>/dev/null || true
 
 KEY_FILE=storage/app/app.key
+VAPID_FILE=storage/app/vapid.json
 MARKER=storage/app/.bootstrapped
+
+# Web-push VAPID keys live beside the APP_KEY on the shared volume so every
+# container (app, horizon, reverb, scheduler) signs pushes identically.
+load_vapid() {
+    if [ -z "$VAPID_PUBLIC_KEY" ] && [ -s "$VAPID_FILE" ]; then
+        export VAPID_PUBLIC_KEY="$(php -r 'echo json_decode(file_get_contents("storage/app/vapid.json"))->publicKey;')"
+        export VAPID_PRIVATE_KEY="$(php -r 'echo json_decode(file_get_contents("storage/app/vapid.json"))->privateKey;')"
+        export VAPID_SUBJECT="${VAPID_SUBJECT:-mailto:admin@taskwork.local}"
+    fi
+}
 
 # Only the main app container runs the bootstrap steps; sidecars
 # (horizon / reverb / scheduler) wait for it instead of racing it.
@@ -46,6 +57,12 @@ if [ "${APP_BOOTSTRAP:-0}" = "1" ]; then
         export APP_KEY="$(cat "$KEY_FILE")"
     fi
 
+    if [ ! -s "$VAPID_FILE" ]; then
+        echo "[taskwork] generating web-push VAPID keys..."
+        php -r 'require "vendor/autoload.php"; echo json_encode(Minishlink\WebPush\VAPID::createVapidKeys());' > "$VAPID_FILE"
+    fi
+    load_vapid
+
     php artisan storage:link >/dev/null 2>&1 || true
     php artisan migrate --force
 
@@ -75,6 +92,7 @@ else
     if [ -z "$APP_KEY" ] && [ -s "$KEY_FILE" ]; then
         export APP_KEY="$(cat "$KEY_FILE")"
     fi
+    load_vapid
 fi
 
 exec "$@"

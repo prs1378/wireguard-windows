@@ -6,6 +6,7 @@ use App\Events\MessageSent;
 use App\Http\Resources\MessageResource;
 use App\Models\Conversation;
 use App\Notifications\MentionedInMessage;
+use App\Notifications\NewChatMessage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -57,6 +58,12 @@ class MessageController extends Controller
 
         $message->load(['user', 'replyTo.user']);
         broadcast(new MessageSent($message, MessageResource::make($message)->resolve($request)))->toOthers();
+
+        // OS/phone push for everyone else in the conversation (queued).
+        $excerpt = str($message->body ?? ($meta['original_name'] ?? 'پیوست'))->limit(80)->toString();
+        $conversation->participants()->where('user_id', '!=', $user->id)
+            ->with('user')->get()->pluck('user')->filter()
+            ->each(fn ($u) => $u->notify(new NewChatMessage($user->name, $excerpt, $conversation->id)));
 
         // «@نام کامل» mentions notify the named participants.
         if (filled($message->body) && str_contains($message->body, '@')) {

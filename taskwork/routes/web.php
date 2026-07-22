@@ -30,6 +30,7 @@ use App\Http\Controllers\WorkspaceInvitationController;
 use App\Http\Controllers\WorkspaceMemberController;
 use App\Models\Conversation;
 use App\Models\Project;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -86,6 +87,29 @@ Route::middleware('auth')->group(function () {
         ]);
     })->name('conversations.meet');
     Route::post('notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.readAll');
+
+    // Web Push subscriptions (OS/phone notifications).
+    Route::post('push-subscriptions', function (Request $request) {
+        $validated = $request->validate([
+            'endpoint' => ['required', 'string'],
+            'keys.p256dh' => ['required', 'string'],
+            'keys.auth' => ['required', 'string'],
+        ]);
+
+        $request->user()->updatePushSubscription(
+            $validated['endpoint'],
+            $validated['keys']['p256dh'],
+            $validated['keys']['auth'],
+        );
+
+        return response()->noContent();
+    })->name('push.store');
+    Route::delete('push-subscriptions', function (Request $request) {
+        $request->validate(['endpoint' => ['required', 'string']]);
+        $request->user()->deletePushSubscription($request->string('endpoint')->toString());
+
+        return response()->noContent();
+    })->name('push.destroy');
     Route::get('chat', [ChatController::class, 'index'])->name('chat.index');
     Route::post('chat/direct', [ChatController::class, 'openDirect'])->name('chat.direct');
     Route::post('chat/groups', [ChatController::class, 'storeGroup'])->name('chat.groups.store');

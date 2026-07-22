@@ -12,7 +12,7 @@ use Illuminate\Notifications\Notifiable;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, SoftDeletes;
+    use HasFactory, Notifiable, \NotificationChannels\WebPush\HasPushSubscriptions, SoftDeletes;
 
     /**
      * Avatar palette — 10 distinct medium-saturation colors (design spec §2).

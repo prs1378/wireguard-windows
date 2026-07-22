@@ -65,6 +65,67 @@ docker compose up -d --build --force-recreate
 
 مرورگر به `آدرس-سرور:8081` وصل می‌شود؛ پس روی فایروال سرور، پورت `8081` را کنار `8080` باز کنید.
 
+## استقرار روی دامنه با HTTPS (سرور واقعی)
+
+فرض: دامنه `task.example.com` و سرور `185.213.164.230` که nginx روی آن نصب است.
+
+**۱) DNS** — یک رکورد A بسازید: `task.example.com → 185.213.164.230`
+
+**۲) تنظیمات تسک‌ورک** — در `.env.docker`:
+```env
+APP_URL=https://task.example.com
+MEET_PEER_HOST=task.example.com
+```
+و در `docker-compose.yml`، بخش `args` سرویس `app` را این‌طور کنید (آدرس وب‌سوکت در build ثابت می‌شود):
+```yaml
+      args:
+        VITE_REVERB_APP_KEY: taskwork-key
+        VITE_REVERB_HOST: task.example.com
+        VITE_REVERB_PORT: "443"
+        VITE_REVERB_SCHEME: https
+```
+
+**۳) بلوک nginx روی خود سرور** (کنار همان کانفیگ peerjs؛ فایل جدید در `/etc/nginx/sites-enabled/taskwork`):
+```nginx
+server {
+    listen 80;
+    server_name task.example.com;
+
+    client_max_body_size 32m;
+
+    # وب‌سوکت Reverb (چت و realtime)
+    location /app/ {
+        proxy_pass http://127.0.0.1:8081;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "Upgrade";
+        proxy_set_header Host $host;
+        proxy_read_timeout 3600s;
+    }
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+سپس: `nginx -t && systemctl reload nginx`
+
+**۴) SSL رایگان**:
+```bash
+certbot --nginx -d task.example.com
+```
+(certbot خودش بلوک را به HTTPS ارتقا می‌دهد.)
+
+**۵) اجرا**:
+```bash
+docker compose up -d --build
+```
+
+با HTTPS فعال، اعلان‌های ویندوز/گوشی (Web Push)، دوربین جلسه آنلاین و PWA همگی روی دامنه کار می‌کنند. برای امنیت بیشتر می‌توانید در compose پورت‌ها را فقط روی loopback ببندید: `"127.0.0.1:8080:80"` و `"127.0.0.1:8081:8081"`.
+
 ## جلسه آنلاین با سرور خودتان (PeerJS + coturn)
 
 اگر PeerJS Server و coturn دارید، در `.env.docker` این‌ها را پر کنید و `docker compose up -d` بزنید (نیازی به build دوباره نیست):

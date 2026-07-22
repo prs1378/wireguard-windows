@@ -15,6 +15,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // The app always sits behind its own nginx (and optionally the host's
+        // reverse proxy with TLS) — trust X-Forwarded-* so https URLs work.
+        $middleware->trustProxies(at: '*');
+
         $middleware->web(append: [
             SetCurrentWorkspace::class,
             HandleInertiaRequests::class,

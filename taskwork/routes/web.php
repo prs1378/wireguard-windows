@@ -3,6 +3,8 @@
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\BoardColumnController;
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\CustomerItemsController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LabelController;
 use App\Http\Controllers\LetterController;
@@ -97,7 +99,15 @@ Route::middleware('auth')->group(function () {
     Route::post('notes', [NoteController::class, 'store'])->name('notes.store');
     Route::post('notes/{note}/pin', [NoteController::class, 'togglePin'])->name('notes.pin');
     Route::delete('notes/{note}', [NoteController::class, 'destroy'])->name('notes.destroy');
-    Route::get('customers', fn () => Inertia::render('customers/Index'))->name('customers.index');
+    Route::get('customers', [CustomerController::class, 'index'])->name('customers.index');
+    Route::post('customers', [CustomerController::class, 'store'])->name('customers.store');
+    Route::get('customers/{customer}', [CustomerController::class, 'show'])->name('customers.show');
+    Route::patch('customers/{customer}', [CustomerController::class, 'update'])->name('customers.update');
+    Route::post('customers/{customer}/activities', [CustomerItemsController::class, 'storeActivity'])->name('customers.activities.store');
+    Route::post('customers/{customer}/messages', [CustomerItemsController::class, 'storeMessage'])->name('customers.messages.store');
+    Route::post('customers/{customer}/cheques', [CustomerItemsController::class, 'storeCheque'])->name('customers.cheques.store');
+    Route::patch('cheques/{cheque}', [CustomerItemsController::class, 'updateCheque'])->name('cheques.update');
+    Route::delete('cheques/{cheque}', [CustomerItemsController::class, 'destroyCheque'])->name('cheques.destroy');
     Route::get('reports', ReportsController::class)->name('reports.index');
     Route::get('monitoring', MonitoringController::class)->name('monitoring.index');
 

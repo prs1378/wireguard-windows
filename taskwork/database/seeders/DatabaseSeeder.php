@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\BoardColumn;
+use App\Models\Customer;
 use App\Models\Project;
 use App\Models\User;
 use App\Models\Workspace;
@@ -69,6 +70,60 @@ class DatabaseSeeder extends Seeder
         }
 
         $this->seedProjects($workspace, $owner);
+        $this->seedCustomers($workspace, $owner);
+    }
+
+    private function seedCustomers(Workspace $workspace, User $owner): void
+    {
+        $sales = $workspace->members()->whereIn('job_title', ['مدیر فروش', 'کارشناس فروش'])->pluck('user_id');
+
+        $customers = [
+            ['شرکت آریا تجارت', 'آقای محمدی', 'active', ['عمده', 'تهران'], 85_000_000, 0],
+            ['فروشگاه مرکزی', 'خانم اکبری', 'active', ['خرده‌فروشی'], 42_500_000, 12_000_000],
+            ['شرکت پارس‌فولاد', 'آقای رستمی', 'pending', ['صنعتی'], 0, 0],
+            ['بازرگانی مهرگان', 'آقای مهرگان', 'pending', ['واردات'], 0, 0],
+            ['پخش تبریز', 'آقای عبدی', 'active', ['شهرستان'], 18_000_000, 5_500_000],
+            ['گروه ساختمانی البرز', 'خانم صالحی', 'inactive', ['پروژه‌ای'], 230_000_000, 0],
+        ];
+
+        foreach ($customers as $i => [$name, $contact, $status, $tags, $value, $debt]) {
+            $customer = Customer::create([
+                'workspace_id' => $workspace->id,
+                'name' => $name,
+                'avatar_text' => mb_substr($name, 0, 2),
+                'color' => ['#2b90d9', '#1f9d63', '#e0a020', '#d95a2b', '#7b5cd6', '#1a5f96'][$i % 6],
+                'contact_name' => $contact,
+                'phone' => sprintf('021-4451%02d00', $i + 1),
+                'mobile' => sprintf('09355550%03d', $i + 1),
+                'status' => $status,
+                'owner_id' => $owner->id,
+                'tags' => $tags,
+                'contracts_value' => $value,
+                'debt' => $debt,
+                'last_contact_at' => now()->subDays($i * 2),
+            ]);
+
+            $customer->users()->sync($sales);
+
+            $customer->customerActivities()->create([
+                'user_id' => $sales->first() ?? $owner->id,
+                'type' => 'call_out',
+                'report' => "تماس اولیه با {$contact} انجام شد؛ کاتالوگ محصولات ارسال شد.",
+                'happened_at' => now()->subDays($i * 2),
+                'led_to_sale' => $value > 0,
+                'invoice_amount' => $value > 0 ? $value : null,
+                'invoice_date' => $value > 0 ? today()->subDays($i * 2) : null,
+            ]);
+
+            if ($debt > 0) {
+                $customer->cheques()->create([
+                    'amount' => $debt,
+                    'due_date' => today()->addDays(10 + $i * 5),
+                    'status' => 'pending',
+                    'description' => 'چک تسویه بدهی',
+                ]);
+            }
+        }
     }
 
     private function seedProjects(Workspace $workspace, User $owner): void

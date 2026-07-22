@@ -55,6 +55,24 @@ class Customer extends Model
         ];
     }
 
+    /** Files the user is allowed to see (spec ACL): manager, file owner, or granted access. */
+    public function scopeVisibleTo($query, User $user)
+    {
+        $isManager = WorkspaceMember::query()
+            ->where('workspace_id', app('workspace')->id)
+            ->where('user_id', $user->id)
+            ->whereIn('role', ['owner', 'admin'])
+            ->exists();
+
+        if ($isManager) {
+            return $query;
+        }
+
+        return $query->where(fn ($q) => $q
+            ->where('owner_id', $user->id)
+            ->orWhereHas('users', fn ($qq) => $qq->whereKey($user->id)));
+    }
+
     public function customerActivities(): HasMany
     {
         return $this->hasMany(CustomerActivity::class);

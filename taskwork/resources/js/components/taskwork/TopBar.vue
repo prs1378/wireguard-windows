@@ -12,7 +12,7 @@ import { faNum, safeRoute } from '@/lib/fa';
 import type { SharedData } from '@/types';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { getEcho } from '@/echo';
-import { Bell, Bookmark, HelpCircle, LogOut, MessageCircle, Search, Settings, Users } from 'lucide-vue-next';
+import { Bell, Bookmark, HelpCircle, LogOut, MessageCircle, Search, Settings, Users, X } from 'lucide-vue-next';
 import { computed, onMounted, ref } from 'vue';
 
 const emit = defineEmits<{ (e: 'open-coworkers'): void }>();
@@ -60,16 +60,23 @@ const clearSearch = () => {
     searchResults.value = null;
 };
 
-const goProject = (id: number) => {
+/* mobile full-screen search */
+const mobileSearchOpen = ref(false);
+const closeMobileSearch = () => {
+    mobileSearchOpen.value = false;
     clearSearch();
+};
+
+const goProject = (id: number) => {
+    closeMobileSearch();
     router.get(route('projects.show', id));
 };
 const goMessage = (conversationId: number) => {
-    clearSearch();
+    closeMobileSearch();
     router.get(route('chat.index'), { c: conversationId });
 };
 const goTasks = () => {
-    clearSearch();
+    closeMobileSearch();
     router.get(route('tasks.index'));
 };
 
@@ -219,6 +226,15 @@ function switchWorkspace(id: number) {
 
         <!-- Inline-end: action icons -->
         <div class="flex flex-none items-center gap-1">
+            <button
+                type="button"
+                title="جستجو"
+                class="grid h-[34px] w-[34px] place-items-center rounded-[10px] text-[color:var(--slate-400)] hover:bg-white/10 hover:text-white min-[780px]:hidden"
+                @click="mobileSearchOpen = true"
+            >
+                <Search class="h-[18px] w-[18px]" />
+            </button>
+
             <Link
                 :href="safeRoute('chat.index')"
                 title="گفتگو"
@@ -238,13 +254,13 @@ function switchWorkspace(id: number) {
             >
                 <HelpCircle class="h-[18px] w-[18px]" />
             </button>
-            <button
-                type="button"
+            <Link
+                :href="safeRoute('bookmarks.index')"
                 title="نشان‌شده‌ها"
-                class="hidden h-[34px] w-[34px] place-items-center rounded-[10px] text-[color:var(--slate-400)] hover:bg-white/10 hover:text-white min-[780px]:grid"
+                class="grid h-[34px] w-[34px] place-items-center rounded-[10px] text-[color:var(--slate-400)] hover:bg-white/10 hover:text-white"
             >
                 <Bookmark class="h-[17px] w-[17px]" />
-            </button>
+            </Link>
 
             <button
                 type="button"
@@ -326,4 +342,67 @@ function switchWorkspace(id: number) {
             </DropdownMenu>
         </div>
     </header>
+
+    <!-- Mobile full-screen search overlay -->
+    <Teleport to="body">
+        <div v-if="mobileSearchOpen" class="fixed inset-0 z-[70] flex flex-col bg-white" dir="rtl">
+            <div class="flex h-[52px] flex-none items-center gap-2 border-b border-[color:var(--border-subtle)] px-3">
+                <Search class="h-[17px] w-[17px] flex-none text-[color:var(--slate-400)]" />
+                <!-- eslint-disable-next-line vuejs-accessibility/no-autofocus -->
+                <input
+                    v-model="searchQuery"
+                    type="text"
+                    autofocus
+                    placeholder="جستجو در وظایف، پروژه‌ها و پیام‌ها…"
+                    class="w-full border-none bg-transparent text-[13px] text-[color:var(--text-strong)] outline-none placeholder:text-[color:var(--slate-400)]"
+                    @input="onSearch"
+                    @keydown.escape="closeMobileSearch"
+                />
+                <button type="button" class="flex-none text-[color:var(--slate-400)]" title="بستن" @click="closeMobileSearch">
+                    <X class="h-5 w-5" />
+                </button>
+            </div>
+            <div class="flex-1 overflow-y-auto p-2">
+                <div v-if="!searchResults" class="py-10 text-center text-[11.5px] text-[color:var(--text-muted)]">
+                    حداقل ۲ حرف تایپ کنید…
+                </div>
+                <template v-else>
+                    <template v-if="searchResults.tasks.length">
+                        <div class="px-2 py-1 text-[10px] font-extrabold text-[color:var(--text-muted)]">وظایف</div>
+                        <button
+                            v-for="t in searchResults.tasks"
+                            :key="'mt' + t.id"
+                            class="block w-full truncate rounded-lg px-2 py-2 text-start text-[12px] font-bold text-[color:var(--text-strong)] hover:bg-[color:var(--blue-50)]"
+                            @click="goTasks()"
+                        >{{ t.title }}</button>
+                    </template>
+                    <template v-if="searchResults.projects.length">
+                        <div class="px-2 py-1 text-[10px] font-extrabold text-[color:var(--text-muted)]">پروژه‌ها</div>
+                        <button
+                            v-for="p in searchResults.projects"
+                            :key="'mp' + p.id"
+                            class="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-start text-[12px] font-bold text-[color:var(--text-strong)] hover:bg-[color:var(--blue-50)]"
+                            @click="goProject(p.id)"
+                        >
+                            <span class="h-2 w-2 rounded-full" :style="{ background: p.color }"></span>
+                            {{ p.name }}
+                        </button>
+                    </template>
+                    <template v-if="searchResults.messages.length">
+                        <div class="px-2 py-1 text-[10px] font-extrabold text-[color:var(--text-muted)]">پیام‌ها</div>
+                        <button
+                            v-for="m in searchResults.messages"
+                            :key="'mm' + m.id"
+                            class="block w-full truncate rounded-lg px-2 py-2 text-start text-[11.5px] text-[color:var(--text-body)] hover:bg-[color:var(--blue-50)]"
+                            @click="goMessage(m.conversation_id)"
+                        >{{ m.body }}</button>
+                    </template>
+                    <div
+                        v-if="!searchResults.tasks.length && !searchResults.projects.length && !searchResults.messages.length"
+                        class="py-10 text-center text-[11.5px] text-[color:var(--text-muted)]"
+                    >نتیجه‌ای یافت نشد.</div>
+                </template>
+            </div>
+        </div>
+    </Teleport>
 </template>

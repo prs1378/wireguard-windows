@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BookmarkButton from '@/components/taskwork/BookmarkButton.vue';
 import UserAvatar from '@/components/taskwork/UserAvatar.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -7,7 +8,7 @@ import { faNum } from '@/lib/fa';
 import type { SharedData } from '@/types';
 import { useForm, usePage } from '@inertiajs/vue3';
 import { Forward, Printer, Reply, Send } from 'lucide-vue-next';
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 
 interface LetterBrief {
     id: number;
@@ -85,6 +86,15 @@ const submit = () =>
     });
 
 const printLetter = () => window.print();
+
+onMounted(() => {
+    // Deep link from bookmarks: /letters?l=ID opens that letter.
+    const id = Number(new URLSearchParams(window.location.search).get('l'));
+    if (id > 0) {
+        if (props.sent.some((l) => l.id === id) && !props.inbox.some((l) => l.id === id)) tab.value = 'sent';
+        openLetter(id);
+    }
+});
 </script>
 
 <template>
@@ -152,7 +162,8 @@ const printLetter = () => window.print();
                                 <template v-if="detail.cc.length"> — رونوشت: {{ detail.cc.join('، ') }}</template>
                             </div>
                         </div>
-                        <div class="flex gap-1.5 print:hidden">
+                        <div class="flex items-center gap-1.5 print:hidden">
+                            <BookmarkButton kind="letter" :item-id="detail.id" :title="detail.subject" :url="`/letters?l=${detail.id}`" />
                             <Button size="sm" variant="outline" @click="startCompose('reply')"><Reply class="h-3.5 w-3.5" /> پاسخ</Button>
                             <Button size="sm" variant="outline" @click="startCompose('forward')"><Forward class="h-3.5 w-3.5" /> ارجاع</Button>
                             <Button size="sm" variant="outline" @click="printLetter"><Printer class="h-3.5 w-3.5" /> چاپ</Button>

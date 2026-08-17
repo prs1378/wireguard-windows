@@ -16,10 +16,18 @@ use Illuminate\Support\Facades\Cache;
  */
 class ProjectStatsService
 {
+    /** Invalidate cached stats for a project (called on every task change). */
+    public static function bump(int $projectId): void
+    {
+        Cache::forever("project:{$projectId}:stats-ver", (int) Cache::get("project:{$projectId}:stats-ver", 0) + 1);
+    }
+
     public function forProject(Project $project, User $user): array
     {
+        $version = (int) Cache::get("project:{$project->id}:stats-ver", 0);
+
         return Cache::remember(
-            "project:{$project->id}:stats:u{$user->id}",
+            "project:{$project->id}:stats:v{$version}:u{$user->id}",
             60,
             fn () => [
                 'overall' => $this->segments($project->tasks()->getQuery()),

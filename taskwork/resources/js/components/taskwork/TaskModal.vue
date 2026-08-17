@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BookmarkButton from '@/components/taskwork/BookmarkButton.vue';
 import JalaliDatePicker from '@/components/taskwork/JalaliDatePicker.vue';
 import UserAvatar from '@/components/taskwork/UserAvatar.vue';
 import { Button } from '@/components/ui/button';
@@ -30,6 +31,8 @@ const props = defineProps<{
     defaultProjectId?: number | null;
     /** Preselected board column (create-from-column on the board). */
     defaultColumnId?: number | null;
+    /** Preselected due date (create-from-calendar), Y-m-d. */
+    defaultDueDate?: string | null;
     labels?: { id: number; title: string; color: string }[];
 }>();
 
@@ -68,6 +71,7 @@ const resetCreateForm = () => {
     form.clearErrors();
     form.project_id = props.defaultProjectId ?? null;
     form.board_column_id = props.defaultColumnId ?? null;
+    form.due_date = props.defaultDueDate ?? null;
     showDescription.value = false;
     showChecklist.value = false;
     showAssignees.value = false;
@@ -83,8 +87,14 @@ const addChecklistDraft = () => {
 };
 
 const onFilesPicked = (event: Event) => {
-    const files = (event.target as HTMLInputElement).files;
-    if (files) form.attachments = [...form.attachments, ...Array.from(files)];
+    const input = event.target as HTMLInputElement;
+    if (input.files) form.attachments = [...form.attachments, ...Array.from(input.files)];
+    // Allow re-picking the same file after removing it from the list.
+    input.value = '';
+};
+
+const removeAttachment = (index: number) => {
+    form.attachments = form.attachments.filter((_, i) => i !== index);
 };
 
 const toggleAssignee = (id: number) => {
@@ -283,6 +293,21 @@ const isCreate = computed(() => props.taskId === null);
                         </button>
                     </div>
 
+                    <!-- picked attachments (removable) -->
+                    <div v-if="form.attachments.length" class="flex flex-wrap gap-2">
+                        <span
+                            v-for="(f, i) in form.attachments"
+                            :key="i + f.name"
+                            class="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--slate-50)] px-3 py-1 text-[10.5px] font-bold text-[var(--text-body)]"
+                        >
+                            <Paperclip class="h-3 w-3" />
+                            {{ f.name }}
+                            <button type="button" class="text-[var(--slate-400)] hover:text-[var(--danger-500)]" title="حذف پیوست" @click="removeAttachment(i)">
+                                <X class="h-3 w-3" />
+                            </button>
+                        </span>
+                    </div>
+
                     <textarea
                         v-if="showDescription"
                         v-model="form.description"
@@ -424,6 +449,7 @@ const isCreate = computed(() => props.taskId === null);
                             {{ detail.title }}
                         </DialogTitle>
                         <div class="flex flex-none items-center gap-1">
+                            <BookmarkButton kind="task" :item-id="detail.id" :title="detail.title" :url="`/tasks?task=${detail.id}`" />
                             <Button
                                 v-if="detail.can?.update && !editing"
                                 variant="ghost"
@@ -606,15 +632,25 @@ const isCreate = computed(() => props.taskId === null);
 
                         <!-- attachments -->
                         <div v-if="(detail.attachments ?? []).length > 0" class="flex flex-wrap gap-2">
-                            <a
+                            <span
                                 v-for="a in detail.attachments ?? []"
                                 :key="a.id"
-                                :href="a.url"
-                                class="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-default)] px-3 py-1 text-[10.5px] font-bold text-[var(--text-body)] hover:border-[var(--blue-400)] hover:text-[var(--blue-600)]"
+                                class="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-default)] px-3 py-1 text-[10.5px] font-bold text-[var(--text-body)]"
                             >
-                                <Paperclip class="h-3 w-3" />
-                                {{ a.original_name }}
-                            </a>
+                                <a :href="a.url" class="inline-flex items-center gap-1.5 hover:text-[var(--blue-600)]">
+                                    <Paperclip class="h-3 w-3" />
+                                    {{ a.original_name }}
+                                </a>
+                                <button
+                                    v-if="detail.can?.update"
+                                    type="button"
+                                    class="text-[var(--slate-400)] hover:text-[var(--danger-500)]"
+                                    title="حذف پیوست"
+                                    @click="act('attachments.destroy', a.id, {}, 'delete')"
+                                >
+                                    <X class="h-3 w-3" />
+                                </button>
+                            </span>
                         </div>
 
                         <!-- comments -->

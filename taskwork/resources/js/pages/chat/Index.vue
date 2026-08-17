@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BookmarkButton from '@/components/taskwork/BookmarkButton.vue';
 import UserAvatar from '@/components/taskwork/UserAvatar.vue';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
@@ -505,7 +506,14 @@ const submitGroup = () =>
                                         <span :class="seenByOthers(m) ? 'text-[var(--blue-100)]' : 'text-white/50'">✓✓</span>
                                     </div>
                                 </div>
-                                <span class="ms-2 inline-flex gap-2">
+                                <span class="ms-2 inline-flex items-center gap-2">
+                                    <BookmarkButton
+                                        kind="message"
+                                        :item-id="m.id"
+                                        :title="m.body?.slice(0, 60) || m.meta?.original_name || 'پیام'"
+                                        :url="`/chat?c=${m.conversation_id}`"
+                                        :size="18"
+                                    />
                                     <button
                                         v-if="active.type === 'project' && !m.task_id && m.body"
                                         class="mt-0.5 text-[9.5px] font-bold text-[var(--blue-500)] hover:text-[var(--blue-700)]"
@@ -552,10 +560,17 @@ const submitGroup = () =>
                                         </a>
                                         <div class="mt-0.5 text-end text-[9px] text-[var(--slate-400)]">{{ m.time }}</div>
                                     </div>
-                                    <span class="inline-flex gap-2">
+                                    <span class="inline-flex items-center gap-2">
                                         <button class="mt-0.5 text-[9.5px] font-bold text-[var(--slate-400)] hover:text-[var(--blue-500)]" @click="replyTo = m">
                                             پاسخ
                                         </button>
+                                        <BookmarkButton
+                                            kind="message"
+                                            :item-id="m.id"
+                                            :title="m.body?.slice(0, 60) || m.meta?.original_name || 'پیام'"
+                                            :url="`/chat?c=${m.conversation_id}`"
+                                            :size="18"
+                                        />
                                         <button
                                             v-if="active.type === 'project' && !m.task_id && m.body"
                                             class="mt-0.5 text-[9.5px] font-bold text-[var(--blue-500)] hover:text-[var(--blue-700)]"

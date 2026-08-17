@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BookmarkButton from '@/components/taskwork/BookmarkButton.vue';
 import JalaliDatePicker from '@/components/taskwork/JalaliDatePicker.vue';
 import TaskModal from '@/components/taskwork/TaskModal.vue';
 import UserAvatar from '@/components/taskwork/UserAvatar.vue';
@@ -251,7 +252,10 @@ const onTaskSaved = () => {
                             {{ customer.avatar_text }}
                         </span>
                         <div class="min-w-0 flex-1">
-                            <div class="text-[15px] font-extrabold text-[var(--text-strong)]">{{ customer.name }}</div>
+                            <div class="flex items-center gap-1 text-[15px] font-extrabold text-[var(--text-strong)]">
+                                {{ customer.name }}
+                                <BookmarkButton kind="customer" :item-id="customer.id" :title="customer.name" :url="`/customers/${customer.id}`" :size="24" />
+                            </div>
                             <div class="text-[11.5px] text-[var(--text-muted)]">
                                 {{ customer.contact_name }}
                                 <template v-if="customer.phone"> · <bdi dir="ltr">{{ customer.phone }}</bdi></template>

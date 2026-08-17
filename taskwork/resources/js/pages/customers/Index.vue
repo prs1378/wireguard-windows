@@ -116,7 +116,7 @@ const submit = () =>
                 <button
                     v-for="v in [
                         { key: 'list', label: 'لیست', icon: List },
-                        { key: 'grid', label: 'گرید', icon: LayoutGrid },
+                        { key: 'grid', label: 'کارتی', icon: LayoutGrid },
                     ]"
                     :key="v.key"
                     class="flex items-center gap-1 rounded-full px-3 py-1 text-[11.5px] font-bold transition-colors"

@@ -11,7 +11,7 @@ import TaskRow from '@/components/taskwork/TaskRow.vue';
 import { faNum } from '@/lib/fa';
 import { addMonths, eachDayOfInterval, endOfMonth, endOfWeek, isSameMonth, startOfMonth, startOfWeek } from 'date-fns-jalali';
 import { ChevronLeft, ChevronRight, Plus, Printer, Repeat2 } from 'lucide-vue-next';
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 
 const props = defineProps<{
     tab: string;
@@ -102,14 +102,30 @@ const dailyGroups = computed(() => {
 
 const modalOpen = ref(false);
 const modalTaskId = ref<number | null>(null);
+const createDueDate = ref<string | null>(null);
 const openCreate = () => {
     modalTaskId.value = null;
+    createDueDate.value = null;
+    modalOpen.value = true;
+};
+/** «تقویم»: click on a day → create a task pre-dated to it. */
+const openCreateOn = (d: Date) => {
+    modalTaskId.value = null;
+    createDueDate.value = gregKey(d);
     modalOpen.value = true;
 };
 const openTask = (id: number) => {
     modalTaskId.value = id;
     modalOpen.value = true;
 };
+
+const printPage = () => window.print();
+
+onMounted(() => {
+    // Deep link from bookmarks/notifications: /tasks?task=ID opens the modal.
+    const id = Number(new URLSearchParams(window.location.search).get('task'));
+    if (id > 0) openTask(id);
+});
 </script>
 
 <template>
@@ -118,7 +134,7 @@ const openTask = (id: number) => {
             <h1 class="text-lg font-extrabold">وظایف</h1>
         </div>
 
-        <div class="mb-4 flex flex-wrap items-center gap-2">
+        <div class="print-hide mb-4 flex flex-wrap items-center gap-2">
             <div class="flex gap-1 rounded-full border border-[var(--border-subtle)] bg-white p-1">
                 <button
                     v-for="t in TABS"
@@ -176,7 +192,14 @@ const openTask = (id: number) => {
                 <option value="weight">مرتب‌سازی: وزن</option>
             </select>
 
-            <Printer class="ms-auto h-4 w-4 text-[var(--slate-300)]" />
+            <button
+                type="button"
+                title="پرینت وظایف"
+                class="ms-auto grid h-8 w-8 place-items-center rounded-lg text-[var(--slate-400)] hover:bg-[var(--slate-50)] hover:text-[var(--text-strong)]"
+                @click="printPage"
+            >
+                <Printer class="h-4 w-4" />
+            </button>
         </div>
 
         <template v-if="tab === 'daily'">
@@ -212,6 +235,10 @@ const openTask = (id: number) => {
                 <button class="ms-auto text-[11px] font-bold text-[var(--blue-500)]" @click="loadCalendar(new Date())">امروز</button>
             </header>
 
+            <div class="border-b border-[var(--border-subtle)] bg-[var(--blue-50)] px-4 py-2 text-[10.5px] font-bold leading-5 text-[var(--blue-600)]">
+                وظیفه‌ها بر اساس «مهلت انجام» روی تقویم شمسی نمایش داده می‌شوند — روی هر روز کلیک کنید تا وظیفه‌ای با همان مهلت بسازید، و روی هر وظیفه کلیک کنید تا جزئیاتش باز شود.
+            </div>
+
             <div class="grid grid-cols-7 border-b border-[var(--border-subtle)] bg-[var(--slate-50)]">
                 <div v-for="w in WEEKDAYS" :key="w" class="py-1.5 text-center text-[10px] font-extrabold text-[var(--text-muted)]">{{ w }}</div>
             </div>
@@ -220,14 +247,17 @@ const openTask = (id: number) => {
                 <div
                     v-for="d in calDays"
                     :key="gregKey(d)"
-                    class="min-h-24 border-b border-e border-[var(--border-subtle)] p-1.5"
+                    class="min-h-24 cursor-pointer border-b border-e border-[var(--border-subtle)] p-1.5 transition-colors hover:bg-[var(--blue-50)]/50"
                     :class="{ 'bg-[var(--slate-50)]/60': !isSameMonth(d, calCursor) }"
+                    :title="'ایجاد وظیفه برای این روز'"
+                    @click.self="openCreateOn(d)"
                 >
                     <span
                         class="mb-1 grid h-6 w-6 place-items-center rounded-full text-[10.5px] font-bold"
                         :class="gregKey(d) === todayKey
                             ? 'bg-[var(--blue-500)] text-white'
                             : isSameMonth(d, calCursor) ? 'text-[var(--text-body)]' : 'text-[var(--slate-300)]'"
+                        @click="openCreateOn(d)"
                     >
                         {{ dayNum(d) }}
                     </span>
@@ -259,6 +289,7 @@ const openTask = (id: number) => {
             :task-id="modalTaskId"
             :projects="projects"
             :labels="labels"
+            :default-due-date="createDueDate"
             @close="modalOpen = false"
             @saved="router.reload({ only: ['tasks'] })"
         />

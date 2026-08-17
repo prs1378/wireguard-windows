@@ -22,6 +22,7 @@ class NoteController extends Controller
                 'id' => $n->id,
                 'title' => $n->title,
                 'body' => $n->body,
+                'checklist' => $n->checklist ?? [],
                 'color' => $n->color,
                 'is_pinned' => $n->is_pinned,
                 'time' => Jalali::relative($n->created_at),
@@ -34,13 +35,40 @@ class NoteController extends Controller
     {
         $validated = $request->validate([
             'title' => ['nullable', 'string', 'max:150'],
-            'body' => ['required', 'string', 'max:5000'],
+            'body' => ['nullable', 'required_without:checklist', 'string', 'max:5000'],
+            'checklist' => ['nullable', 'array', 'max:50'],
+            'checklist.*' => ['string', 'max:190'],
             'color' => ['required', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
         ]);
 
-        Note::create($validated + ['user_id' => $request->user()->id]);
+        Note::create([
+            'title' => $validated['title'] ?? null,
+            'body' => $validated['body'] ?? '',
+            'checklist' => collect($validated['checklist'] ?? [])
+                ->map(fn ($text) => ['text' => $text, 'done' => false])
+                ->values()
+                ->all(),
+            'color' => $validated['color'],
+            'user_id' => $request->user()->id,
+        ]);
 
         return back()->with('success', 'یادداشت ذخیره شد.');
+    }
+
+    /** Replace the note's checklist (add/toggle/remove from the card). */
+    public function updateChecklist(Request $request, Note $note): RedirectResponse
+    {
+        abort_unless($note->user_id === $request->user()->id, 403);
+
+        $validated = $request->validate([
+            'items' => ['present', 'array', 'max:50'],
+            'items.*.text' => ['required', 'string', 'max:190'],
+            'items.*.done' => ['required', 'boolean'],
+        ]);
+
+        $note->update(['checklist' => $validated['items']]);
+
+        return back();
     }
 
     public function togglePin(Request $request, Note $note): RedirectResponse

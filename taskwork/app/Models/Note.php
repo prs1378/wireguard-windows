@@ -21,6 +21,7 @@ class Note extends Model
         'user_id',
         'title',
         'body',
+        'checklist',
         'color',
         'is_pinned',
     ];
@@ -36,6 +37,7 @@ class Note extends Model
             'id' => 'integer',
             'workspace_id' => 'integer',
             'user_id' => 'integer',
+            'checklist' => 'array',
             'is_pinned' => 'boolean',
         ];
     }

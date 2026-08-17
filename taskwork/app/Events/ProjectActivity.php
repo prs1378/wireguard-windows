@@ -2,6 +2,7 @@
 
 namespace App\Events;
 
+use App\Services\ProjectStatsService;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
@@ -26,6 +27,8 @@ class ProjectActivity implements ShouldBroadcast
     public static function ping(?int $projectId, string $kind = 'touch'): void
     {
         if ($projectId !== null) {
+            // Stats caches must reflect the change immediately (monitoring page).
+            ProjectStatsService::bump($projectId);
             broadcast(new self($projectId, $kind))->toOthers();
         }
     }

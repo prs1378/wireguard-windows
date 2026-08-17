@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\PresenceSession;
 use App\Models\Project;
+use App\Models\Task;
 use App\Services\ProjectStatsService;
 use App\Support\Jalali;
 use Illuminate\Http\Request;
@@ -31,6 +32,32 @@ class MonitoringController extends Controller
                 ];
             });
 
+        // Per-member task progress («روند پیشرفت») — live, updates as tasks tick.
+        $memberProgress = app('workspace')->members()->with('user')->get()
+            ->filter(fn ($m) => $m->user !== null)
+            ->map(function ($m) {
+                $base = Task::assignedTo($m->user);
+
+                $done = (clone $base)->completed()->count();
+                $open = (clone $base)->open()->count();
+                $delayed = (clone $base)->delayed()->count();
+                $total = $done + $open;
+
+                return [
+                    'name' => $m->user->name,
+                    'initials' => $m->user->initials(),
+                    'avatar_url' => $m->user->avatarUrl(),
+                    'avatar_color' => $m->user->avatar_color,
+                    'done' => $done,
+                    'open' => $open,
+                    'delayed' => $delayed,
+                    'total' => $total,
+                    'percent' => $total === 0 ? 0 : (int) round(($done / $total) * 100),
+                ];
+            })
+            ->sortByDesc('percent')
+            ->values();
+
         // Today's presence spans per member (8:00–17:00 window in the UI).
         $sessions = PresenceSession::whereDate('started_at', today())->get()->groupBy('user_id');
 
@@ -52,6 +79,6 @@ class MonitoringController extends Controller
             ])
             ->values();
 
-        return Inertia::render('monitoring/Index', compact('projects', 'presence'));
+        return Inertia::render('monitoring/Index', compact('projects', 'presence', 'memberProgress'));
     }
 }

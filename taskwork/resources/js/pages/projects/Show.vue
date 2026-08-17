@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BookmarkButton from '@/components/taskwork/BookmarkButton.vue';
 import ProjectBoard from '@/components/taskwork/ProjectBoard.vue';
 import ProjectChatPanel from '@/components/taskwork/ProjectChatPanel.vue';
 import ProjectStatsPanel, { type ProjectStats } from '@/components/taskwork/ProjectStatsPanel.vue';
@@ -129,6 +130,8 @@ const copyMeetUrl = async () => {
     }
 };
 
+const printPage = () => window.print();
+
 const FILTERS: { value: string; label: string }[] = [
     { value: 'open', label: 'کارهای انجام نشده' },
     { value: 'done', label: 'انجام شده' },
@@ -147,8 +150,9 @@ const FILTERS: { value: string; label: string }[] = [
                 {{ project.avatar_text }}
             </span>
             <h1 class="text-lg font-extrabold text-[var(--text-strong)]">{{ project.name }}</h1>
+            <BookmarkButton kind="project" :item-id="project.id" :title="project.name" :url="`/projects/${project.id}`" />
 
-            <div class="ms-auto flex items-center gap-2">
+            <div class="print-hide ms-auto flex items-center gap-2">
                 <span class="text-[11px] font-bold text-[var(--text-muted)]">اعضا:</span>
                 <div class="flex">
                     <UserAvatar
@@ -196,7 +200,7 @@ const FILTERS: { value: string; label: string }[] = [
                         dir="rtl"
                     >
                         <p class="mb-2 text-[11px] font-bold leading-5 text-[var(--text-body)]">
-                            جلسه ویدئویی این پروژه (Jitsi Meet):
+                            جلسه ویدئویی این پروژه:
                         </p>
                         <p class="mb-2 truncate rounded-lg bg-[var(--slate-50)] px-2 py-1.5 text-[10px] text-[var(--text-muted)]" dir="ltr">
                             {{ meetUrl }}
@@ -224,7 +228,7 @@ const FILTERS: { value: string; label: string }[] = [
         </div>
 
         <!-- tabs -->
-        <div class="mb-4 flex gap-1 border-b border-[var(--border-subtle)]">
+        <div class="print-hide mb-4 flex gap-1 border-b border-[var(--border-subtle)]">
             <button
                 v-for="t in [
                     { key: 'group', label: 'گروه پروژه' },
@@ -250,7 +254,7 @@ const FILTERS: { value: string; label: string }[] = [
 
         <!-- tab: وظایف پروژه -->
         <template v-else-if="tab === 'tasks'">
-            <div class="mb-3 flex flex-wrap items-center gap-2">
+            <div class="print-hide mb-3 flex flex-wrap items-center gap-2">
                 <span class="text-[11px] font-bold text-[var(--text-muted)]">نمایش:</span>
                 <select
                     :value="filter"
@@ -268,7 +272,14 @@ const FILTERS: { value: string; label: string }[] = [
                     مشاهده فایل‌ها
                 </Button>
                 <span class="ms-auto text-[11px] text-[var(--text-muted)]">{{ faNum(tasks.length) }} وظیفه</span>
-                <Printer class="h-4 w-4 text-[var(--slate-300)]" />
+                <button
+                    type="button"
+                    title="پرینت وظایف پروژه"
+                    class="grid h-8 w-8 place-items-center rounded-lg text-[var(--slate-400)] hover:bg-[var(--slate-50)] hover:text-[var(--text-strong)]"
+                    @click="printPage"
+                >
+                    <Printer class="h-4 w-4" />
+                </button>
             </div>
 
             <TaskGroups :tasks="tasks" @open="openTask" />

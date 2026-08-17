@@ -26,6 +26,8 @@ class TaskItemsController extends Controller
             'position' => ((int) $task->checklistItems()->max('position')) + 1,
         ]);
 
+        ProjectActivity::ping($task->project_id, 'checklist-changed');
+
         return back();
     }
 
@@ -40,6 +42,8 @@ class TaskItemsController extends Controller
 
         $item->update($validated);
 
+        ProjectActivity::ping($item->task?->project_id, 'checklist-changed');
+
         return back();
     }
 
@@ -47,7 +51,10 @@ class TaskItemsController extends Controller
     {
         Gate::authorize('contribute', $item->task);
 
+        $projectId = $item->task?->project_id;
         $item->delete();
+
+        ProjectActivity::ping($projectId, 'checklist-changed');
 
         return back();
     }

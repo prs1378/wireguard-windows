@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\BoardColumnController;
+use App\Http\Controllers\BookmarkController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\CustomerItemsController;
@@ -88,6 +89,11 @@ Route::middleware('auth')->group(function () {
     })->name('conversations.meet');
     Route::post('notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.readAll');
 
+    // «نشان‌شده‌ها» — bookmark anything, from anywhere.
+    Route::get('bookmarks', [BookmarkController::class, 'index'])->name('bookmarks.index');
+    Route::post('bookmarks/toggle', [BookmarkController::class, 'toggle'])->name('bookmarks.toggle');
+    Route::delete('bookmarks/{bookmark}', [BookmarkController::class, 'destroy'])->name('bookmarks.destroy');
+
     // Web Push subscriptions (OS/phone notifications).
     Route::post('push-subscriptions', function (Request $request) {
         $validated = $request->validate([
@@ -155,6 +161,7 @@ Route::middleware('auth')->group(function () {
     Route::get('notes', [NoteController::class, 'index'])->name('notes.index');
     Route::post('notes', [NoteController::class, 'store'])->name('notes.store');
     Route::post('notes/{note}/pin', [NoteController::class, 'togglePin'])->name('notes.pin');
+    Route::patch('notes/{note}/checklist', [NoteController::class, 'updateChecklist'])->name('notes.checklist');
     Route::delete('notes/{note}', [NoteController::class, 'destroy'])->name('notes.destroy');
     Route::get('customers', [CustomerController::class, 'index'])->name('customers.index');
     Route::post('customers', [CustomerController::class, 'store'])->name('customers.store');
@@ -165,7 +172,8 @@ Route::middleware('auth')->group(function () {
     Route::post('customers/{customer}/cheques', [CustomerItemsController::class, 'storeCheque'])->name('customers.cheques.store');
     Route::patch('cheques/{cheque}', [CustomerItemsController::class, 'updateCheque'])->name('cheques.update');
     Route::delete('cheques/{cheque}', [CustomerItemsController::class, 'destroyCheque'])->name('cheques.destroy');
-    Route::get('reports', ReportsController::class)->name('reports.index');
+    Route::get('reports', [ReportsController::class, 'index'])->name('reports.index');
+    Route::get('reports/export', [ReportsController::class, 'export'])->name('reports.export');
     Route::get('monitoring', MonitoringController::class)->name('monitoring.index');
 
     Route::get('workspace/settings', function () {

@@ -24,7 +24,11 @@ class ProjectController extends Controller
             // Workspace owner/admins see every project; others only their own.
             ->unless(
                 Gate::allows('manage', app('workspace')),
-                fn ($q) => $q->whereHas('members', fn ($m) => $m->where('user_id', $request->user()->id)),
+                fn ($q) => $q->where(fn ($w) => $w
+                    ->whereHas('members', fn ($m) => $m->where('user_id', $request->user()->id))
+                    // The creator always sees their own project, even if the
+                    // membership row is somehow missing.
+                    ->orWhere('created_by', $request->user()->id)),
             )
             ->with('members.user')
             ->withCount('tasks')
